@@ -1,0 +1,177 @@
+<main class="auth-page">
+  <section class="auth-story" aria-labelledby="story-title">
+    <a class="auth-brand" routerLink="/login" aria-label="CtrlFin — início">
+      <span class="auth-brand-mark" aria-hidden="true">$</span>
+      <span>Ctrl<span>Fin</span></span>
+    </a>
+
+    <div class="story-copy">
+      <p class="story-eyebrow">CUIDE DO SEU FUTURO</p>
+      <h1 id="story-title">Clareza para hoje.<br />Tranquilidade para amanhã.</h1>
+      <p class="story-description">
+        Organize seus ganhos e gastos, planeje os próximos meses e acompanhe seus objetivos em um
+        só lugar.
+      </p>
+    </div>
+
+    <div class="story-preview" aria-hidden="true">
+      <div class="preview-heading">
+        <span>Seu planejamento</span>
+        <span class="preview-period">ESTE MÊS</span>
+      </div>
+      <div class="preview-balance">
+        <span>Saldo projetado</span>
+        <strong>Seu próximo passo começa aqui</strong>
+      </div>
+      <div class="preview-bars">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="preview-legend">
+        <span><i></i>Ganhos</span>
+        <span><i></i>Gastos</span>
+      </div>
+    </div>
+
+    <p class="story-footnote">Um espaço simples para decisões financeiras mais conscientes.</p>
+  </section>
+
+  <section class="auth-panel" aria-label="Acesso à sua conta">
+    <div class="auth-card">
+      <a class="mobile-brand" routerLink="/login" aria-label="CtrlFin — início">
+        <span class="auth-brand-mark" aria-hidden="true">$</span>
+        <span>Ctrl<span>Fin</span></span>
+      </a>
+
+      <div class="auth-heading">
+        <p class="auth-eyebrow">BEM-VINDO(A)</p>
+        <h2>{{ registering() ? 'Crie sua conta' : 'Acesse sua conta' }}</h2>
+        <p>
+          {{
+            registering()
+              ? 'Comece a organizar sua vida financeira.'
+              : 'Entre para continuar seu planejamento financeiro.'
+          }}
+        </p>
+      </div>
+
+      <div class="auth-tabs">
+        <button
+          type="button"
+          [attr.aria-pressed]="!registering()"
+          [class.auth-tab-active]="!registering()"
+          (click)="setMode(false)"
+        >
+          Entrar
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="registering()"
+          [class.auth-tab-active]="registering()"
+          (click)="setMode(true)"
+        >
+          Criar conta
+        </button>
+      </div>
+
+      @if (error()) {
+        <div class="auth-error" role="alert">{{ error() }}</div>
+      }
+
+      @if (!registering()) {
+        <form [formGroup]="loginForm" (ngSubmit)="signIn()" novalidate>
+          <label for="login-email">E-mail</label>
+          <input
+            id="login-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="voce@exemplo.com"
+          />
+          @if (loginForm.controls.email.touched && loginForm.controls.email.invalid) {
+            <small class="field-error">Informe seu e-mail.</small>
+          }
+
+          <div class="field-heading">
+            <label for="login-password">Senha</label>
+          </div>
+          <input
+            id="login-password"
+            type="password"
+            formControlName="senha"
+            autocomplete="current-password"
+            placeholder="Digite sua senha"
+          />
+          @if (loginForm.controls.senha.touched && loginForm.controls.senha.invalid) {
+            <small class="field-error">Informe sua senha.</small>
+          }
+
+          <label class="remember-option">
+            <input type="checkbox" formControlName="permanecerConectado" />
+            <span>Mantenha-me conectado</span>
+          </label>
+
+          <button class="auth-submit" type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Entrando...' : 'Entrar' }}
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+      } @else {
+        <form [formGroup]="registerForm" (ngSubmit)="register()" novalidate>
+          <label for="register-email">E-mail</label>
+          <input
+            id="register-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="voce@exemplo.com"
+          />
+          @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+            <small class="field-error">Informe seu e-mail.</small>
+          }
+
+          <label for="register-password">Senha</label>
+          <input
+            id="register-password"
+            type="password"
+            formControlName="senha"
+            autocomplete="new-password"
+            placeholder="Crie uma senha"
+          />
+          @if (registerForm.controls.senha.touched && registerForm.controls.senha.invalid) {
+            <small class="field-error">Informe uma senha.</small>
+          }
+
+          <label for="register-password-confirm">Confirme sua senha</label>
+          <input
+            id="register-password-confirm"
+            type="password"
+            formControlName="confirmacaoSenha"
+            autocomplete="new-password"
+            placeholder="Digite a senha novamente"
+          />
+          @if (
+            registerForm.controls.confirmacaoSenha.touched &&
+            registerForm.controls.confirmacaoSenha.invalid
+          ) {
+            <small class="field-error">Confirme sua senha.</small>
+          }
+
+          <label class="remember-option">
+            <input type="checkbox" formControlName="permanecerConectado" />
+            <span>Mantenha-me conectado</span>
+          </label>
+
+          <button class="auth-submit" type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Criando conta...' : 'Criar conta' }}
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+      }
+
+      <p class="auth-security">
+        <span aria-hidden="true">●</span>
+        Seus dados de acesso são protegidos e usados somente por você.
+      </p>
+    </div>
+  </section>
+</main>

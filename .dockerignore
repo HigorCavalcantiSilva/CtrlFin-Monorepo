@@ -1,0 +1,41 @@
+# Git e controle de versão
+.git
+.gitignore
+.github
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# .NET (arquivos compilados e temporários locais)
+**/bin/
+**/obj/
+**/out/
+**/.vs/
+**/.vscode/
+**/.idea/
+*.user
+*.suo
+
+# Angular / Node.js (dependências e builds locais)
+**/node_modules/
+**/dist/
+**/.angular/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Variáveis de ambiente e segredos locais
+**/.env
+**/.env.*
+**/appsettings.Development.json
+**/secrets.json
+
+# Banco local / logs / sistema
+*.db
+*.db-shm
+*.db-wal
+*.log
+.DS_Store
+Thumbs.db
