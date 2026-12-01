@@ -24,9 +24,9 @@ Em outro terminal, inicie a interface:
 npm start
 ```
 
-A interface fica disponível em `http://localhost:4200`. O proxy local encaminha `/api` para `https://localhost:7032`.
+A interface fica disponível em `http://localhost:4200`. No desenvolvimento, o proxy encaminha `/api` para `https://localhost:7032` e remove o prefixo antes de enviar a chamada à API.
 
-O endereço base da API é configurado em `src/environments/environment.development.ts` (desenvolvimento) e `src/environments/environment.ts` (build de produção). Por padrão, ambos usam `/api`, recomendado com um proxy/reverse proxy de mesma origem para que o cookie HttpOnly seja enviado pelo navegador sem configuração adicional de CORS. O destino do proxy de desenvolvimento pode ser alterado em `proxy.conf.json`.
+O endereço base da API é configurado em `src/environments/environment.development.ts` (desenvolvimento) e `src/environments/environment.ts` (build de produção). O desenvolvimento usa `/api` por causa do proxy; em produção, o valor padrão é vazio porque a API publica as rotas na raiz do mesmo domínio. O destino do proxy local pode ser alterado em `proxy.conf.json`.
 
 As senhas são armazenadas com hash do ASP.NET Identity. O cookie de autenticação não é acessível por JavaScript; “Mantenha-me conectado” habilita um cookie persistente de sete dias. Sem essa opção, a sessão usa um cookie de navegador e expira após 12 horas.
 
