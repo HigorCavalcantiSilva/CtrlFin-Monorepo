@@ -121,7 +121,7 @@ function parseError(error: unknown): string {
       return body;
     }
     if ('status' in error && error.status === 0) {
-      return 'Não foi possível conectar à API. Inicie o PersonalFinance-API e tente novamente.';
+      return 'Não foi possível conectar à API. O servidor pode estar iniciando; aguarde alguns segundos e tente novamente.';
     }
     if ('status' in error && typeof error.status === 'number') {
       return `A API respondeu com erro HTTP ${error.status}. Verifique se o serviço está ativo e tente novamente.`;

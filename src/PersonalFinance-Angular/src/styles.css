@@ -32,3 +32,94 @@ button {
 .p-component {
   font-family: inherit;
 }
+
+.api-connection-banner {
+  position: fixed;
+  z-index: 5000;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  border: 1px solid #e8d7b8;
+  border-left: 4px solid #d59b39;
+  border-radius: 0.85rem;
+  color: #3d3320;
+  background: #fffdf8;
+  box-shadow: 0 12px 36px rgb(34 49 40 / 18%);
+}
+
+.api-connection-banner--error {
+  border-color: #efc9c4;
+  border-left-color: #c94d43;
+  background: #fffafa;
+}
+
+.api-connection-banner__indicator {
+  flex: 0 0 1rem;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border: 2px solid #d59b39;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: api-connection-spin 0.8s linear infinite;
+}
+
+.api-connection-banner__indicator--error {
+  border: 0;
+  border-radius: 50%;
+  background: #c94d43;
+  animation: none;
+}
+
+.api-connection-banner__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.api-connection-banner__content strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.95rem;
+}
+
+.api-connection-banner__content p {
+  margin: 0;
+  color: #615846;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.api-connection-banner__dismiss {
+  flex: 0 0 auto;
+  padding: 0.15rem 0;
+  border: 0;
+  color: #574b38;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.api-connection-banner__dismiss:focus-visible {
+  outline: 2px solid #73541e;
+  outline-offset: 3px;
+}
+
+@keyframes api-connection-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .api-connection-banner {
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    width: calc(100vw - 1.5rem);
+    padding: 0.9rem;
+  }
+}

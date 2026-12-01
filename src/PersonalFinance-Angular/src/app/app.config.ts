@@ -5,12 +5,13 @@ import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 
 import { routes } from './app.routes';
+import { apiAvailabilityInterceptor } from './services/api-availability-interceptor';
 import { authInterceptor } from './services/auth-interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([apiAvailabilityInterceptor, authInterceptor])),
     provideRouter(routes),
     providePrimeNG({
       theme: {

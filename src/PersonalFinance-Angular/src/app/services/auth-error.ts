@@ -11,7 +11,7 @@ export function authErrorMessage(error: unknown): string {
     }
 
     if (error.status === 0) {
-      return 'Não foi possível conectar à API. Verifique se o serviço está ativo.';
+      return 'Não foi possível conectar à API. O servidor pode estar iniciando; aguarde alguns segundos e tente novamente.';
     }
     return `Não foi possível concluir a operação (HTTP ${error.status}).`;
   }
