@@ -74,16 +74,21 @@ namespace Aplicacao.Servicos
         {
             List<ProjecaoFinanceiraMesDTO> projecaoFinanceiraMesDTOs = new();
             DateTime dataAtual = DateTime.Now;
-            ProjecaoFinanceiraMesDTO? ProjecaoFinanceiraMesAnteriorDTO = null;
+            ProjecaoFinanceiraMesDTO? projecaoFinanceiraMesAnteriorDTO = quantidadeMesesPosteriores > 0
+                ? await ObterFinancasPorMes(dataAtual.Month, dataAtual.Year)
+                : null;
 
             for (int i = 0; i < quantidadeMesesPosteriores; i++)
             {
                 dataAtual = dataAtual.AddMonths(1);
                 ProjecaoFinanceiraMesDTO projecaoFinanceiraMesDTO =
-                    await ObterFinancasPorMes(dataAtual.Month, dataAtual.Year, ProjecaoFinanceiraMesAnteriorDTO?.TotaisMes!.ValorPoupancaAtual);
+                    await ObterFinancasPorMes(
+                        dataAtual.Month,
+                        dataAtual.Year,
+                        projecaoFinanceiraMesAnteriorDTO?.TotaisMes?.ValorPoupancaAtual);
 
                 projecaoFinanceiraMesDTOs.Add(projecaoFinanceiraMesDTO);
-                ProjecaoFinanceiraMesAnteriorDTO = projecaoFinanceiraMesDTO;
+                projecaoFinanceiraMesAnteriorDTO = projecaoFinanceiraMesDTO;
             }
 
             return new(StatusCodes.Status200OK, projecaoFinanceiraMesDTOs);
