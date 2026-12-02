@@ -8,7 +8,16 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -154,6 +163,11 @@ function toApiDate(value: Date | null): string | null {
   return `${value.getFullYear()}-${month}-${day}T00:00:00`;
 }
 
+const nonBlank: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  typeof control.value === 'string' && control.value.trim().length === 0
+    ? { required: true }
+    : null;
+
 @Component({
   selector: 'app-finance-page',
   imports: [
@@ -262,8 +276,14 @@ export class FinancePage implements OnInit {
   });
 
   protected readonly entryForm = new FormGroup({
-    descricao: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    nome: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    descricao: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, nonBlank],
+    }),
+    nome: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, nonBlank],
+    }),
     grupoId: new FormControl<number | null>(null, Validators.required),
     valor: new FormControl<number | null>(null, [
       Validators.required,
@@ -673,8 +693,8 @@ export class FinancePage implements OnInit {
     const page = this.section();
     if (page.kind === 'groups') {
       const name = this.entryForm.controls.nome.value.trim();
-      if (!name) {
-        this.entryForm.controls.nome.markAsTouched();
+      this.entryForm.controls.nome.markAsTouched();
+      if (this.entryForm.controls.nome.invalid || !name) {
         return;
       }
 
@@ -700,7 +720,8 @@ export class FinancePage implements OnInit {
       form.grupoId === null ||
       form.valor === null ||
       form.valor <= 0 ||
-      (!page.recurring && form.mesAno === null)
+      (!page.recurring && form.mesAno === null) ||
+      (!page.recurring && !page.income && this.entryForm.controls.quantidadeParcelas.invalid)
     ) {
       this.entryForm.markAllAsTouched();
       return;
@@ -774,6 +795,23 @@ export class FinancePage implements OnInit {
 
   protected formatCurrency(value: number | null | undefined): string {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value ?? 0);
+  }
+
+  protected validationMessage(control: AbstractControl, field: string): string | null {
+    if (!control.touched || !control.invalid) {
+      return null;
+    }
+
+    if (control.hasError('required')) {
+      return `Informe ${field}.`;
+    }
+
+    const minimum = control.getError('min')?.min;
+    if (typeof minimum === 'number') {
+      return `O mínimo para ${field} é ${minimum}.`;
+    }
+
+    return `Confira o campo ${field}.`;
   }
 
   protected periodLabel(month: Pick<MonthlyProjection, 'mes' | 'ano'>): string {

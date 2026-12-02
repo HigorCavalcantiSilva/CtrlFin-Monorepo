@@ -11,14 +11,13 @@
 
     @if (section().kind === 'planning') {
       <div class="planning-controls">
-        <label for="months-ahead">Projetar</label>
+        <label for="months-ahead">Projetar em meses</label>
         <p-inputnumber
           inputId="months-ahead"
           [(ngModel)]="monthsAhead"
           [min]="1"
           [max]="24"
           [showButtons]="true"
-          suffix=" meses"
           [useGrouping]="false"
         />
         <button class="button button-primary" type="button" (click)="loadPlanning()" [disabled]="loading()">
@@ -336,7 +335,7 @@
           <div><strong>Saldos atuais</strong><span>Valores disponíveis hoje</span></div>
         </div>
         <div class="form-grid">
-          <label class="field">
+          <label class="field" [class.field-invalid]="settingsForm.controls.poupancaValorAtual.touched && settingsForm.controls.poupancaValorAtual.invalid">
             <span>Saldo da poupança</span>
             <p-inputnumber
               formControlName="poupancaValorAtual"
@@ -346,8 +345,11 @@
               [min]="0"
               [minFractionDigits]="2"
             />
+            @if (validationMessage(settingsForm.controls.poupancaValorAtual, 'o saldo da poupança'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
           </label>
-          <label class="field">
+          <label class="field" [class.field-invalid]="settingsForm.controls.fgtsValorAtual.touched && settingsForm.controls.fgtsValorAtual.invalid">
             <span>Saldo atual do FGTS</span>
             <p-inputnumber
               formControlName="fgtsValorAtual"
@@ -357,6 +359,9 @@
               [min]="0"
               [minFractionDigits]="2"
             />
+            @if (validationMessage(settingsForm.controls.fgtsValorAtual, 'o saldo atual do FGTS'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
           </label>
         </div>
 
@@ -365,7 +370,7 @@
           <div><strong>Regras de projeção do FGTS</strong><span>Parâmetros usados nos meses futuros</span></div>
         </div>
         <div class="form-grid">
-          <label class="field">
+          <label class="field" [class.field-invalid]="settingsForm.controls.fgtsJurosPercentual.touched && settingsForm.controls.fgtsJurosPercentual.invalid">
             <span>Juros mensais sobre o saldo</span>
             <p-inputnumber
               formControlName="fgtsJurosPercentual"
@@ -375,8 +380,11 @@
               [minFractionDigits]="2"
             />
             <small>Até 8 casas decimais. Ex.: 0,00402417% ao mês</small>
+            @if (validationMessage(settingsForm.controls.fgtsJurosPercentual, 'os juros mensais'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
           </label>
-          <label class="field">
+          <label class="field" [class.field-invalid]="settingsForm.controls.fgtsSalarioPercentual.touched && settingsForm.controls.fgtsSalarioPercentual.invalid">
             <span>Percentual do salário destinado ao FGTS</span>
             <p-inputnumber
               formControlName="fgtsSalarioPercentual"
@@ -386,6 +394,9 @@
               [minFractionDigits]="2"
             />
             <small>Usado junto ao salário recorrente cadastrado.</small>
+            @if (validationMessage(settingsForm.controls.fgtsSalarioPercentual, 'o percentual do salário'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
           </label>
         </div>
 
@@ -533,16 +544,22 @@
 >
   <form class="entry-form" [formGroup]="entryForm" (ngSubmit)="saveEntry()">
     @if (section().kind === 'groups') {
-      <label class="field">
+      <label class="field" [class.field-invalid]="entryForm.controls.nome.touched && entryForm.controls.nome.invalid">
         <span>Nome do grupo</span>
         <input pInputText formControlName="nome" placeholder="Ex.: Moradia, alimentação..." />
+        @if (validationMessage(entryForm.controls.nome, 'o nome do grupo'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
       </label>
     } @else {
-      <label class="field">
+      <label class="field" [class.field-invalid]="entryForm.controls.descricao.touched && entryForm.controls.descricao.invalid">
         <span>Descrição</span>
         <input pInputText formControlName="descricao" placeholder="Ex.: Salário, aluguel..." />
+        @if (validationMessage(entryForm.controls.descricao, 'a descrição'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
       </label>
-      <label class="field">
+      <label class="field" [class.field-invalid]="entryForm.controls.grupoId.touched && entryForm.controls.grupoId.invalid">
         <span>Grupo</span>
         <p-select
           formControlName="grupoId"
@@ -551,9 +568,12 @@
           optionValue="value"
           placeholder="Selecione um grupo"
         />
+        @if (validationMessage(entryForm.controls.grupoId, 'um grupo'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
       </label>
       <div class="form-grid">
-        <label class="field">
+        <label class="field" [class.field-invalid]="entryForm.controls.valor.touched && entryForm.controls.valor.invalid">
           <span>Valor</span>
           <p-inputnumber
             formControlName="valor"
@@ -563,6 +583,9 @@
             [min]="0.01"
             [minFractionDigits]="2"
           />
+          @if (validationMessage(entryForm.controls.valor, 'um valor'); as message) {
+            <small class="field-error">{{ message }}</small>
+          }
         </label>
         <label class="field">
           <span>Conta movimentada</span>
@@ -608,7 +631,7 @@
         </div>
       } @else {
         <div class="form-grid">
-          <label class="field">
+          <label class="field" [class.field-invalid]="entryForm.controls.mesAno.touched && entryForm.controls.mesAno.invalid">
             <span>Mês do lançamento</span>
             <p-datepicker
               formControlName="mesAno"
@@ -620,9 +643,12 @@
               (onShow)="calendarOpen.set(true)"
               (onClose)="calendarOpen.set(false)"
             />
+            @if (validationMessage(entryForm.controls.mesAno, 'o mês do lançamento'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
           </label>
           @if (!section().income) {
-            <label class="field">
+            <label class="field" [class.field-invalid]="entryForm.controls.quantidadeParcelas.touched && entryForm.controls.quantidadeParcelas.invalid">
               <span>Quantidade de parcelas</span>
               <p-inputnumber
                 formControlName="quantidadeParcelas"
@@ -631,6 +657,9 @@
                 [showButtons]="true"
                 [useGrouping]="false"
               />
+              @if (validationMessage(entryForm.controls.quantidadeParcelas, 'a quantidade de parcelas'); as message) {
+                <small class="field-error">{{ message }}</small>
+              }
             </label>
           } @else {
             <label class="field field-checkbox">

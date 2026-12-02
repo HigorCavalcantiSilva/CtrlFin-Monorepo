@@ -112,7 +112,7 @@ h2 {
 }
 
 .planning-controls p-inputnumber {
-  width: 122px;
+  width: 82px;
 }
 
 .error-banner,
@@ -624,6 +624,26 @@ h2 {
   font-weight: 400;
 }
 
+.field .field-error {
+  color: #b84d42;
+  font-size: 10px;
+  font-weight: 550;
+}
+
+.field-invalid .p-inputtext,
+.field-invalid .p-select,
+.field-invalid .p-inputnumber-input,
+.field-invalid .p-datepicker-input {
+  border-color: #d9776d;
+}
+
+.field-invalid .p-inputtext:focus,
+.field-invalid .p-select:focus,
+.field-invalid .p-inputnumber-input:focus,
+.field-invalid .p-datepicker-input:focus {
+  box-shadow: 0 0 0 3px rgb(217 119 109 / 14%);
+}
+
 .settings-form .p-inputnumber,
 .entry-form .p-inputnumber,
 .entry-form .p-select,
@@ -825,7 +845,7 @@ h2 {
   .page-header { flex-direction: column; align-items: stretch; gap: 15px; margin-bottom: 20px; }
   .page-header > .button { align-self: flex-start; }
   .planning-controls { justify-content: flex-start; }
-  .planning-controls p-inputnumber { width: 110px; }
+  .planning-controls p-inputnumber { width: 82px; }
   .planning-controls .button { flex: 1; padding-inline: 8px; }
   .summary-grid { gap: 9px; }
   .summary-card { min-height: 125px; padding: 13px; }
