@@ -871,6 +871,11 @@ export class FinancePage implements OnInit {
     return this.selectedProjection()?.totaisMes ?? null;
   }
 
+  protected get monthlySurplus(): number {
+    const totals = this.planningTotals;
+    return (totals?.valorTotalGanho ?? 0) - (totals?.valorTotalGasto ?? 0);
+  }
+
   protected get projectionIncomes(): FinanceEntry[] {
     const month = this.selectedProjection();
     return month ? [...month.ganhos, ...month.ganhosRecorrentes] : [];

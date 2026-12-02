@@ -73,6 +73,14 @@
           <strong>{{ formatCurrency(planningTotals?.valorTotalGasto) }}</strong>
           <span>no período selecionado</span>
         </article>
+        <article class="summary-card" [class.summary-negative]="monthlySurplus < 0">
+          <div class="summary-icon surplus-icon">
+            <app-finance-icon [name]="icons.chartLine" [size]="20" />
+          </div>
+          <p>Sobra no mês</p>
+          <strong>{{ formatCurrency(monthlySurplus) }}</strong>
+          <span>ganhos menos gastos</span>
+        </article>
         <article class="summary-card">
           <div class="summary-icon balance-icon">
             <app-finance-icon [name]="icons.wallet" [size]="20" />

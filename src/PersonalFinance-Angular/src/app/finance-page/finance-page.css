@@ -193,6 +193,7 @@ h2 {
 .expense-icon { color: #b86152; background: #fff0ed; }
 .balance-icon { color: #5477a2; background: #eef4fb; }
 .reserve-icon { color: #9c7d41; background: #fbf5e7; }
+.surplus-icon { color: #3d8b5c; background: #eaf6ed; }
 
 .summary-card p {
   margin: 0 0 5px;
@@ -206,6 +207,10 @@ h2 {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.55px;
+}
+
+.summary-card.summary-negative strong {
+  color: #b86152;
 }
 
 .summary-card > span {
