@@ -76,9 +76,12 @@ namespace Aplicacao.Servicos
                 return new(StatusCodes.Status404NotFound, "Ganho recorrente não encontrado.");
 
             DateTime mesOcorrencia = new(ano, mes, 1);
-            DateTime ultimoDiaMes = ano == 9999 && mes == 12
+            DateTime fimMesOcorrencia = ano == 9999 && mes == 12
                 ? DateTime.MaxValue
                 : mesOcorrencia.AddMonths(1).AddTicks(-1);
+            DateTime ultimoDiaMes = ano == 9999 && mes == 12
+                ? DateTime.MaxValue
+                : mesOcorrencia.AddMonths(1).AddDays(-1);
             if (!recorrencia.Ativo ||
                 (recorrencia.InicioMesAno.HasValue && recorrencia.InicioMesAno.Value > ultimoDiaMes) ||
                 (recorrencia.FimMesAno.HasValue && recorrencia.FimMesAno.Value < mesOcorrencia))
@@ -86,11 +89,10 @@ namespace Aplicacao.Servicos
                 return new(StatusCodes.Status400BadRequest, "A recorrência não está ativa no mês informado.");
             }
 
-            Ganho? ocorrenciaExistente = (await _ganhoRepositorio.ObterTodosAsync())
-                .FirstOrDefault(ganho =>
-                    ganho.GanhoRecorrenteId == ganhoRecorrenteId &&
-                    ganho.MesAno.Month == mes &&
-                    ganho.MesAno.Year == ano);
+            Ganho? ocorrenciaExistente = await _ganhoRepositorio.ObterOcorrenciaRecorrenteAsync(
+                ganhoRecorrenteId,
+                mesOcorrencia,
+                fimMesOcorrencia);
             if (ocorrenciaExistente is not null)
             {
                 ocorrenciaExistente.Recebido = recebido;
@@ -119,11 +121,7 @@ namespace Aplicacao.Servicos
         public async Task<ResponseDTO<List<VisualizarGanhoRecorrenteDTO>>> ObterLista()
         {
             DateTime primeiroDiaMesAtual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
-            List<GanhoRecorrente> ganhosLista = (await _repositorio.ObterTodosAsync())
-                .Where(g => g.Ativo && (g.FimMesAno == null || g.FimMesAno >= primeiroDiaMesAtual))
-                .OrderBy(g => g.InicioMesAno)
-                .ThenBy(g => g.Id)
-                .ToList();
+            List<GanhoRecorrente> ganhosLista = await _repositorio.ObterAtivosComFimDesdeAsync(primeiroDiaMesAtual);
 
             return new(StatusCodes.Status200OK, _mapper.Map<List<VisualizarGanhoRecorrenteDTO>>(ganhosLista));
         }

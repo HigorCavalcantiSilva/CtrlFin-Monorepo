@@ -95,20 +95,21 @@ namespace Aplicacao.Servicos
         public async Task<ResponseDTO<List<VisualizarGastoDTO>>> ObterLista()
         {
             DateTime primeiroDiaMesAtual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
-            List<Gasto> gastosLista = (await _repositorio.ObterTodosAsync())
-                .Where(g => g.Ativo && g.MesAno >= primeiroDiaMesAtual)
-                .OrderBy(g => g.GastoParcelaInicialId ?? g.Id)
-                .ThenBy(g => g.AtualParcela ?? (g.GastoParcelaInicialId == null ? 1 : g.Id))
-                .ToList();
+            List<Gasto> gastosLista = await _repositorio.ObterAtivosDesdeAsync(primeiroDiaMesAtual);
 
             return new(StatusCodes.Status200OK, _mapper.Map<List<VisualizarGastoDTO>>(gastosLista));
         }
 
         public async Task<ResponseDTO<List<VisualizarGastoDTO>>> ObterListaPorMesAno(int mes, int ano)
         {
-            List<Gasto> gastosLista = (await _repositorio.ObterTodosAsync())
-                .Where(g => g.MesAno.Month == mes && g.MesAno.Year == ano)
-                .ToList();
+            if (mes is < 1 or > 12 || ano is < 1 or > 9999)
+                return new(StatusCodes.Status200OK, new List<VisualizarGastoDTO>());
+
+            DateTime inicio = new(ano, mes, 1);
+            DateTime fimInclusivo = ano == 9999 && mes == 12
+                ? DateTime.MaxValue
+                : inicio.AddMonths(1).AddTicks(-1);
+            List<Gasto> gastosLista = await _repositorio.ObterPorPeriodoAsync(inicio, fimInclusivo);
 
             return new(StatusCodes.Status200OK, _mapper.Map<List<VisualizarGastoDTO>>(gastosLista));
         }

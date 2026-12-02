@@ -1,145 +1,269 @@
-﻿using Aplicacao.DTO;
+using Aplicacao.DTO;
 using Aplicacao.DTO.Ganho;
 using Aplicacao.DTO.GanhoRecorrente;
 using Aplicacao.DTO.Gasto;
 using Aplicacao.DTO.GastoRecorrente;
 using Aplicacao.DTO.ProjecaoFinanceira;
 using Aplicacao.Interfaces.Servicos;
+using AutoMapper;
+using Dominio.Entidades;
+using Infra.Interfaces.Repositorios;
 using Microsoft.AspNetCore.Http;
 
 namespace Aplicacao.Servicos
 {
     public class ProjecaoFinanceiraServico(
-        IGanhoServico ganhoServico,
-        IGanhoRecorrenteServico ganhoRecorrenteServico,
-        IGastoServico gastoServico,
-        IGastoRecorrenteServico gastoRecorrenteServico,
-        IConfiguracaoServico configuracaoServico) : IProjecaoFinanceiraServico
+        IGanhoRepositorio ganhoRepositorio,
+        IGanhoRecorrenteRepositorio ganhoRecorrenteRepositorio,
+        IGastoRepositorio gastoRepositorio,
+        IGastoRecorrenteRepositorio gastoRecorrenteRepositorio,
+        IConfiguracaoServico configuracaoServico,
+        IGrupoServico grupoServico,
+        IMapper mapper) : IProjecaoFinanceiraServico
     {
-        private readonly IGanhoServico _ganhoServico = ganhoServico;
-        private readonly IGanhoRecorrenteServico _ganhoRecorrenteServico = ganhoRecorrenteServico;
-        private readonly IGastoServico _gastoServico = gastoServico;
-        private readonly IGastoRecorrenteServico _gastoRecorrenteServico = gastoRecorrenteServico;
+        private readonly IGanhoRepositorio _ganhoRepositorio = ganhoRepositorio;
+        private readonly IGanhoRecorrenteRepositorio _ganhoRecorrenteRepositorio = ganhoRecorrenteRepositorio;
+        private readonly IGastoRepositorio _gastoRepositorio = gastoRepositorio;
+        private readonly IGastoRecorrenteRepositorio _gastoRecorrenteRepositorio = gastoRecorrenteRepositorio;
         private readonly IConfiguracaoServico _configuracaoServico = configuracaoServico;
-
-        public async Task<ResponseDTO<List<ProjecaoFinanceiraFGTSMesDTO>>> ObterFGTSMesesPosterioresProvisionado(int quantidadeMesesPosteriores)
-        {
-            List<ProjecaoFinanceiraFGTSMesDTO> projecaoFinanceiraFGTSMesDTOs = new();
-            DateTime dataAtual = DateTime.Now;
-
-            var configuracaoResponse = await _configuracaoServico.ObterConfiguracao();
-            if (configuracaoResponse.Codigo != StatusCodes.Status200OK)
-                return new(configuracaoResponse.Codigo, configuracaoResponse.Mensagem);
-
-            ConfiguracaoDTO configuracaoDTO = configuracaoResponse.Dados!;
-            double valorFgts = configuracaoDTO.FgtsValorAtual;
-            double valorFgtsSeguinte = valorFgts;
-
-            double? salarioMensal = await _ganhoRecorrenteServico.ObterSalarioMensal();
-            if (salarioMensal is null or 0)
-                return new(StatusCodes.Status400BadRequest, "Salário não configurado no banco.");
-
-            for (int i = 0; i < quantidadeMesesPosteriores; i++)
-            {
-                dataAtual = dataAtual.AddMonths(1);
-
-                ProjecaoFinanceiraFGTSMesDTO projecaoFinanceiraFGTSMesDTO = new()
-                {
-                    Mes = dataAtual.Month,
-                    Ano = dataAtual.Year,
-                    ValorFGTS = valorFgtsSeguinte
-                };
-
-                valorFgtsSeguinte = projecaoFinanceiraFGTSMesDTO.ValorFGTS + Math.Round((projecaoFinanceiraFGTSMesDTO.ValorFGTS * configuracaoDTO.FgtsPorcentagemJurosMensal)
-                    + (salarioMensal!.Value / 100 * configuracaoDTO.FgtsPorcentagemSalario), 2);
-
-                projecaoFinanceiraFGTSMesDTOs.Add(projecaoFinanceiraFGTSMesDTO);
-            }
-
-            return new(StatusCodes.Status200OK, projecaoFinanceiraFGTSMesDTOs);
-        }
+        private readonly IGrupoServico _grupoServico = grupoServico;
+        private readonly IMapper _mapper = mapper;
 
         public async Task<ResponseDTO<ProjecaoFinanceiraMesDTO>> ObterFinancasMesAtual()
         {
             DateTime dataAtual = DateTime.Now;
-            int mes = dataAtual.Month;
-            int ano = dataAtual.Year;
+            DateTime inicioMes = InicioDoMes(dataAtual);
+            DadosProjecao dados = await CarregarDadosProjecao(inicioMes, inicioMes.AddMonths(1));
+            var configuracao = await _configuracaoServico.ObterConfiguracao();
+            double poupancaInicial = configuracao.Codigo == StatusCodes.Status200OK
+                ? configuracao.Dados!.PoupancaValorAtual
+                : 0;
 
-            ProjecaoFinanceiraMesDTO projecaoFinanceiraMesDTO = await ObterFinancasPorMes(mes, ano);
-
-            return new(StatusCodes.Status200OK, projecaoFinanceiraMesDTO);
+            return new(
+                StatusCodes.Status200OK,
+                CriarProjecaoMes(dados, inicioMes, poupancaInicial));
         }
 
-        public async Task<ResponseDTO<List<ProjecaoFinanceiraMesDTO>>> ObterFinancasMesesPosterioresProvisionado(int quantidadeMesesPosteriores)
+        public async Task<ResponseDTO<List<ProjecaoFinanceiraMesDTO>>> ObterFinancasMesesPosterioresProvisionado(
+            int quantidadeMesesPosteriores)
         {
-            List<ProjecaoFinanceiraMesDTO> projecaoFinanceiraMesDTOs = new();
+            if (quantidadeMesesPosteriores <= 0)
+                return new(StatusCodes.Status200OK, new List<ProjecaoFinanceiraMesDTO>());
+
             DateTime dataAtual = DateTime.Now;
-            ProjecaoFinanceiraMesDTO? projecaoFinanceiraMesAnteriorDTO = quantidadeMesesPosteriores > 0
-                ? await ObterFinancasPorMes(dataAtual.Month, dataAtual.Year)
-                : null;
+            DateTime inicioMesAtual = InicioDoMes(dataAtual);
+            DateTime fimPeriodo = inicioMesAtual.AddMonths(quantidadeMesesPosteriores + 1);
+            DadosProjecao dados = await CarregarDadosProjecao(inicioMesAtual, fimPeriodo);
+            var configuracao = await _configuracaoServico.ObterConfiguracao();
+            double poupancaInicial = configuracao.Codigo == StatusCodes.Status200OK
+                ? configuracao.Dados!.PoupancaValorAtual
+                : 0;
 
-            for (int i = 0; i < quantidadeMesesPosteriores; i++)
+            ProjecaoFinanceiraMesDTO mesAnterior = CriarProjecaoMes(dados, inicioMesAtual, poupancaInicial);
+            List<ProjecaoFinanceiraMesDTO> mesesPosteriores = new(quantidadeMesesPosteriores);
+
+            for (int i = 1; i <= quantidadeMesesPosteriores; i++)
             {
-                dataAtual = dataAtual.AddMonths(1);
-                ProjecaoFinanceiraMesDTO projecaoFinanceiraMesDTO =
-                    await ObterFinancasPorMes(
-                        dataAtual.Month,
-                        dataAtual.Year,
-                        projecaoFinanceiraMesAnteriorDTO?.TotaisMes?.ValorPoupancaAtual);
+                DateTime mesProjetado = inicioMesAtual.AddMonths(i);
+                ProjecaoFinanceiraMesDTO projecao = CriarProjecaoMes(
+                    dados,
+                    mesProjetado,
+                    mesAnterior.TotaisMes!.ValorPoupancaAtual);
 
-                projecaoFinanceiraMesDTOs.Add(projecaoFinanceiraMesDTO);
-                projecaoFinanceiraMesAnteriorDTO = projecaoFinanceiraMesDTO;
+                mesesPosteriores.Add(projecao);
+                mesAnterior = projecao;
             }
 
-            return new(StatusCodes.Status200OK, projecaoFinanceiraMesDTOs);
+            return new(StatusCodes.Status200OK, mesesPosteriores);
         }
 
-        private async Task<ProjecaoFinanceiraMesDTO> ObterFinancasPorMes(int mes, int ano, double? poupancaAnterior = null)
+        public async Task<ResponseDTO<List<ProjecaoFinanceiraFGTSMesDTO>>> ObterFGTSMesesPosterioresProvisionado(
+            int quantidadeMesesPosteriores)
         {
-            ProjecaoFinanceiraMesDTO projecaoFinanceiraMesDTO = new()
+            var configuracaoResponse = await _configuracaoServico.ObterConfiguracao();
+            if (configuracaoResponse.Codigo != StatusCodes.Status200OK)
+                return new(configuracaoResponse.Codigo, configuracaoResponse.Mensagem);
+
+            double? salarioMensal = await _ganhoRecorrenteRepositorio.ObterValorSalarioMensal();
+            if (salarioMensal is null or 0)
+                return new(StatusCodes.Status400BadRequest, "Salário não configurado no banco.");
+
+            return new(StatusCodes.Status200OK, CriarProjecaoFgts(
+                configuracaoResponse.Dados!,
+                salarioMensal.Value,
+                quantidadeMesesPosteriores,
+                DateTime.Now));
+        }
+
+        public async Task<ResponseDTO<ProjecaoFinanceiraPainelDTO>> ObterPainelPlanejamento(
+            int quantidadeMesesPosteriores)
+        {
+            DateTime dataAtual = DateTime.Now;
+            DateTime inicioMesAtual = InicioDoMes(dataAtual);
+            int mesesPosteriores = Math.Max(0, quantidadeMesesPosteriores);
+            DateTime fimPeriodo = inicioMesAtual.AddMonths(mesesPosteriores + 1);
+
+            DadosProjecao dados = await CarregarDadosProjecao(inicioMesAtual, fimPeriodo);
+            var configuracaoResponse = await _configuracaoServico.ObterConfiguracao();
+            var gruposResponse = await _grupoServico.ObterLista();
+            if (gruposResponse.Codigo != StatusCodes.Status200OK)
+                return new(gruposResponse.Codigo, gruposResponse.Mensagem);
+            if (gruposResponse.Dados is null)
+                return new(StatusCodes.Status500InternalServerError, "A API não retornou os grupos do usuário.");
+
+            ProjecaoFinanceiraPainelDTO painel = new()
             {
-                Mes = mes,
-                Ano = ano
+                MesAtual = CriarProjecaoMes(
+                    dados,
+                    inicioMesAtual,
+                    configuracaoResponse.Codigo == StatusCodes.Status200OK
+                        ? configuracaoResponse.Dados!.PoupancaValorAtual
+                        : 0),
+                Grupos = gruposResponse.Dados
             };
 
-            ResponseDTO<List<VisualizarGanhoDTO>> responseGanhos = await _ganhoServico.ObterListaPorMesAno(mes, ano);
-            if (responseGanhos.Codigo == StatusCodes.Status200OK)
-                projecaoFinanceiraMesDTO.Ganhos = responseGanhos.Dados!;
-
-            ResponseDTO<List<VisualizarGanhoRecorrenteDTO>> responseGanhosRecorrentes = await _ganhoRecorrenteServico.ObterLista();
-            if (responseGanhosRecorrentes.Codigo == StatusCodes.Status200OK)
-                projecaoFinanceiraMesDTO.GanhosRecorrentes = responseGanhosRecorrentes.Dados!
-                    .Where(ganho =>
-                        EstaAtivoNoMes(ganho.InicioMesAno, ganho.FimMesAno, mes, ano) &&
-                        !projecaoFinanceiraMesDTO.Ganhos.Any(item => item.GanhoRecorrenteId == ganho.Id))
-                    .ToList();
-
-            ResponseDTO<List<VisualizarGastoDTO>> responseGastos = await _gastoServico.ObterListaPorMesAno(mes, ano);
-            if (responseGastos.Codigo == StatusCodes.Status200OK)
-                projecaoFinanceiraMesDTO.Gastos = responseGastos.Dados!;
-
-            ResponseDTO<List<VisualizarGastoRecorrenteDTO>> responseGastosRecorrentes = await _gastoRecorrenteServico.ObterLista();
-            if (responseGastos.Codigo == StatusCodes.Status200OK)
-                projecaoFinanceiraMesDTO.GastosRecorrentes = responseGastosRecorrentes.Dados!
-                    .Where(gasto =>
-                        EstaAtivoNoMes(gasto.InicioMesAno, gasto.FimMesAno, mes, ano) &&
-                        !projecaoFinanceiraMesDTO.Gastos.Any(item => item.GastoRecorrenteId == gasto.Id))
-                    .ToList();
-
-            double? valorPoupanca = poupancaAnterior;
-            if (poupancaAnterior is null)
+            ProjecaoFinanceiraMesDTO mesAnterior = painel.MesAtual;
+            for (int i = 1; i <= mesesPosteriores; i++)
             {
-                var configuracaoResponse = await _configuracaoServico.ObterConfiguracao();
-                if (configuracaoResponse.Codigo != StatusCodes.Status200OK)
-                    valorPoupanca = 0;
-                else
-                    valorPoupanca = configuracaoResponse.Dados!.PoupancaValorAtual;
+                DateTime mesProjetado = inicioMesAtual.AddMonths(i);
+                ProjecaoFinanceiraMesDTO projecao = CriarProjecaoMes(
+                    dados,
+                    mesProjetado,
+                    mesAnterior.TotaisMes!.ValorPoupancaAtual);
+
+                painel.MesesPosteriores.Add(projecao);
+                mesAnterior = projecao;
             }
 
-            projecaoFinanceiraMesDTO.TotaisMes = ProcessarTotais(projecaoFinanceiraMesDTO, valorPoupanca!.Value);
+            if (configuracaoResponse.Codigo != StatusCodes.Status200OK)
+            {
+                painel.ErroFgts = configuracaoResponse.Mensagem;
+                return new(StatusCodes.Status200OK, painel);
+            }
 
-            return projecaoFinanceiraMesDTO;
+            ConfiguracaoDTO configuracao = configuracaoResponse.Dados!;
+            painel.SaldoFgtsAtual = configuracao.FgtsValorAtual;
+
+            double? salarioMensal = await _ganhoRecorrenteRepositorio.ObterValorSalarioMensal();
+            if (salarioMensal is null or 0)
+            {
+                painel.ErroFgts = "Salário não configurado no banco.";
+                return new(StatusCodes.Status200OK, painel);
+            }
+
+            painel.FgtsMesesPosteriores = CriarProjecaoFgts(
+                configuracao,
+                salarioMensal.Value,
+                mesesPosteriores,
+                dataAtual);
+
+            return new(StatusCodes.Status200OK, painel);
         }
+
+        private async Task<DadosProjecao> CarregarDadosProjecao(DateTime inicio, DateTime fimExclusivo)
+        {
+            DateTime fimInclusivo = fimExclusivo.AddTicks(-1);
+            List<Ganho> ganhos = await _ganhoRepositorio.ObterPorPeriodoAsync(inicio, fimInclusivo);
+            List<GanhoRecorrente> ganhosRecorrentes =
+                await _ganhoRecorrenteRepositorio.ObterAtivosPorPeriodoAsync(inicio, fimExclusivo);
+            List<Gasto> gastos = await _gastoRepositorio.ObterPorPeriodoAsync(inicio, fimInclusivo);
+            List<GastoRecorrente> gastosRecorrentes =
+                await _gastoRecorrenteRepositorio.ObterAtivosPorPeriodoAsync(inicio, fimExclusivo);
+
+            return new DadosProjecao(
+                AgruparPorMes(_mapper.Map<List<VisualizarGanhoDTO>>(ganhos), ganho => ganho.MesAno),
+                _mapper.Map<List<VisualizarGanhoRecorrenteDTO>>(ganhosRecorrentes),
+                AgruparPorMes(_mapper.Map<List<VisualizarGastoDTO>>(gastos), gasto => gasto.MesAno),
+                _mapper.Map<List<VisualizarGastoRecorrenteDTO>>(gastosRecorrentes));
+        }
+
+        private static ProjecaoFinanceiraMesDTO CriarProjecaoMes(
+            DadosProjecao dados,
+            DateTime mes,
+            double poupancaAnterior)
+        {
+            int ano = mes.Year;
+            int numeroMes = mes.Month;
+            dados.GanhosPorMes.TryGetValue((ano, numeroMes), out List<VisualizarGanhoDTO>? ganhos);
+            dados.GastosPorMes.TryGetValue((ano, numeroMes), out List<VisualizarGastoDTO>? gastos);
+            ganhos ??= new();
+            gastos ??= new();
+
+            HashSet<int> ganhosRecorrentesRegistrados = ganhos
+                .Where(ganho => ganho.GanhoRecorrenteId.HasValue)
+                .Select(ganho => ganho.GanhoRecorrenteId!.Value)
+                .ToHashSet();
+            HashSet<int> gastosRecorrentesRegistrados = gastos
+                .Where(gasto => gasto.GastoRecorrenteId.HasValue)
+                .Select(gasto => gasto.GastoRecorrenteId!.Value)
+                .ToHashSet();
+
+            ProjecaoFinanceiraMesDTO projecao = new()
+            {
+                Mes = numeroMes,
+                Ano = ano,
+                Ganhos = ganhos,
+                GanhosRecorrentes = dados.GanhosRecorrentes
+                    .Where(ganho =>
+                        EstaAtivoNoMes(ganho.InicioMesAno, ganho.FimMesAno, numeroMes, ano) &&
+                        !ganhosRecorrentesRegistrados.Contains(ganho.Id))
+                    .ToList(),
+                Gastos = gastos,
+                GastosRecorrentes = dados.GastosRecorrentes
+                    .Where(gasto =>
+                        EstaAtivoNoMes(gasto.InicioMesAno, gasto.FimMesAno, numeroMes, ano) &&
+                        !gastosRecorrentesRegistrados.Contains(gasto.Id))
+                    .ToList()
+            };
+
+            projecao.TotaisMes = ProcessarTotais(projecao, poupancaAnterior);
+            return projecao;
+        }
+
+        private static List<ProjecaoFinanceiraFGTSMesDTO> CriarProjecaoFgts(
+            ConfiguracaoDTO configuracao,
+            double salarioMensal,
+            int quantidadeMesesPosteriores,
+            DateTime dataAtual)
+        {
+            List<ProjecaoFinanceiraFGTSMesDTO> projecoes = new();
+            double valorFgtsSeguinte = configuracao.FgtsValorAtual;
+
+            for (int i = 1; i <= quantidadeMesesPosteriores; i++)
+            {
+                DateTime mesProjetado = dataAtual.AddMonths(i);
+                ProjecaoFinanceiraFGTSMesDTO projecao = new()
+                {
+                    Mes = mesProjetado.Month,
+                    Ano = mesProjetado.Year,
+                    ValorFGTS = valorFgtsSeguinte
+                };
+
+                valorFgtsSeguinte = projecao.ValorFGTS + Math.Round(
+                    (projecao.ValorFGTS * configuracao.FgtsPorcentagemJurosMensal)
+                    + (salarioMensal / 100 * configuracao.FgtsPorcentagemSalario),
+                    2);
+
+                projecoes.Add(projecao);
+            }
+
+            return projecoes;
+        }
+
+        private static Dictionary<(int Ano, int Mes), List<T>> AgruparPorMes<T>(
+            IEnumerable<T> items,
+            Func<T, DateTime> obterData)
+        {
+            return items
+                .GroupBy(item =>
+                {
+                    DateTime data = obterData(item);
+                    return (data.Year, data.Month);
+                })
+                .ToDictionary(grupo => grupo.Key, grupo => grupo.ToList());
+        }
+
+        private static DateTime InicioDoMes(DateTime data) => new(data.Year, data.Month, 1);
 
         private static bool EstaAtivoNoMes(DateTime? inicio, DateTime? fim, int mes, int ano)
         {
@@ -149,24 +273,31 @@ namespace Aplicacao.Servicos
                    (fim == null || fim.Value >= primeiroDiaMes);
         }
 
-        private static ProjecaoFinanceiraTotaisMesDTO ProcessarTotais(ProjecaoFinanceiraMesDTO projecaoFinanceiraMesDTO, double poupancaAnterior)
+        private static ProjecaoFinanceiraTotaisMesDTO ProcessarTotais(
+            ProjecaoFinanceiraMesDTO projecaoFinanceiraMesDTO,
+            double poupancaAnterior)
         {
-            ProjecaoFinanceiraTotaisMesDTO projecaoFinanceiraTotaisMesDTO = new();
-
             double totalGanho = 0;
             totalGanho += projecaoFinanceiraMesDTO.Ganhos.Sum(ganho => ganho.Valor);
-            totalGanho += projecaoFinanceiraMesDTO.GanhosRecorrentes.Sum(ganhoRecorrente => ganhoRecorrente.Valor);
-            projecaoFinanceiraTotaisMesDTO.ValorTotalGanho = totalGanho;
+            totalGanho += projecaoFinanceiraMesDTO.GanhosRecorrentes.Sum(ganho => ganho.Valor);
 
             double totalGasto = 0;
             totalGasto += projecaoFinanceiraMesDTO.Gastos.Sum(gasto => gasto.Valor);
-            totalGasto += projecaoFinanceiraMesDTO.GastosRecorrentes.Sum(gastoRecorrente => gastoRecorrente.Valor);
-            projecaoFinanceiraTotaisMesDTO.ValorTotalGasto = totalGasto;
+            totalGasto += projecaoFinanceiraMesDTO.GastosRecorrentes.Sum(gasto => gasto.Valor);
 
-            projecaoFinanceiraTotaisMesDTO.ValorPoupancaAnterior = poupancaAnterior;
-            projecaoFinanceiraTotaisMesDTO.ValorPoupancaAtual = totalGanho - totalGasto + poupancaAnterior;
-
-            return projecaoFinanceiraTotaisMesDTO;
+            return new ProjecaoFinanceiraTotaisMesDTO
+            {
+                ValorTotalGanho = totalGanho,
+                ValorTotalGasto = totalGasto,
+                ValorPoupancaAnterior = poupancaAnterior,
+                ValorPoupancaAtual = totalGanho - totalGasto + poupancaAnterior
+            };
         }
+
+        private sealed record DadosProjecao(
+            Dictionary<(int Ano, int Mes), List<VisualizarGanhoDTO>> GanhosPorMes,
+            List<VisualizarGanhoRecorrenteDTO> GanhosRecorrentes,
+            Dictionary<(int Ano, int Mes), List<VisualizarGastoDTO>> GastosPorMes,
+            List<VisualizarGastoRecorrenteDTO> GastosRecorrentes);
     }
 }

@@ -8,6 +8,7 @@ import {
   FinanceGroup,
   FgtsProjection,
   MonthlyProjection,
+  PlanningDashboard,
 } from '../models/finance.models';
 import { apiUrl } from './api-url';
 
@@ -96,6 +97,15 @@ export class FinanceApi {
     return this.http
       .get<ApiResponse<MonthlyProjection>>(
         apiUrl('/ProjecaoFinanceira/ObterFinancasMesAtual'),
+      )
+      .pipe(map(unwrap));
+  }
+
+  getPlanningDashboard(months: number): Observable<PlanningDashboard> {
+    return this.http
+      .get<ApiResponse<PlanningDashboard>>(
+        apiUrl('/ProjecaoFinanceira/ObterPainelPlanejamento'),
+        { params: { quantidadeMesesProvisionados: months } },
       )
       .pipe(map(unwrap));
   }

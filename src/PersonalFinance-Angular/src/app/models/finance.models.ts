@@ -60,3 +60,12 @@ export interface FgtsProjection {
   ano: number;
   valorFGTS: number;
 }
+
+export interface PlanningDashboard {
+  mesAtual: MonthlyProjection;
+  mesesPosteriores: MonthlyProjection[];
+  fgtsMesesPosteriores: FgtsProjection[];
+  saldoFgtsAtual: number | null;
+  erroFgts: string | null;
+  grupos: FinanceGroup[];
+}

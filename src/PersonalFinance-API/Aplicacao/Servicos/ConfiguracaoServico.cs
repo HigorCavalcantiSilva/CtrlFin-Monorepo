@@ -14,7 +14,7 @@ namespace Aplicacao.Servicos
 
         public async Task<ResponseDTO<ConfiguracaoDTO>> SalvarConfiguracao(ConfiguracaoDTO configuracaoDTO)
         {
-            Configuracao? configuracaoEncontrada = (await _repositorio.ObterTodosAsync()).FirstOrDefault();
+            Configuracao? configuracaoEncontrada = await _repositorio.ObterAtualAsync();
             if (configuracaoEncontrada is null)
             {
                 configuracaoEncontrada = _mapper.Map<Configuracao>(configuracaoDTO);
@@ -33,7 +33,7 @@ namespace Aplicacao.Servicos
 
         public async Task<ResponseDTO<ConfiguracaoDTO>> ObterConfiguracao()
         {
-            Configuracao? configuracaoEncontrada = (await _repositorio.ObterTodosAsync()).FirstOrDefault();
+            Configuracao? configuracaoEncontrada = await _repositorio.ObterAtualAsync();
             if (configuracaoEncontrada is null)
                 return new(StatusCodes.Status400BadRequest, "Configuração não cadastrada!");
 

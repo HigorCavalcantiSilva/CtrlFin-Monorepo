@@ -24,6 +24,13 @@ namespace PersonalFinance_API.Controllers
             return StatusCode(response.Codigo, response);
         }
 
+        [HttpGet("ObterPainelPlanejamento")]
+        public async Task<IActionResult> ObterPainelPlanejamento([FromQuery] int quantidadeMesesProvisionados)
+        {
+            var response = await _projecaoFinanceiraServico.ObterPainelPlanejamento(quantidadeMesesProvisionados);
+            return StatusCode(response.Codigo, response);
+        }
+
         [HttpGet("ObterFGTSMesesPosterioresProvisionado")]
         public async Task<IActionResult> ObterFGTSMesesPosterioresProvisionado([FromQuery] int quantidadeMesesProvisionados)
         {

@@ -58,9 +58,7 @@ namespace Aplicacao.Servicos
 
         public async Task<ResponseDTO<List<VisualizarGrupoDTO>>> ObterLista()
         {
-            List<Grupo> ganhosLista = (await _repositorio.ObterTodosAsync())
-                .Where(g => g.Ativo)
-                .ToList();
+            List<Grupo> ganhosLista = await _repositorio.ObterAtivosAsync();
 
             return new(StatusCodes.Status200OK, dados: _mapper.Map<List<VisualizarGrupoDTO>>(ganhosLista));
         }

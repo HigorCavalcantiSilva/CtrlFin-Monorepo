@@ -313,33 +313,19 @@ export class FinancePage implements OnInit {
     this.currentFgtsBalance.set(null);
     this.loading.set(true);
 
-    forkJoin({
-      current: this.api.getCurrentProjection(),
-      future: this.api.getFutureProjections(months),
-      groups: this.api.listGroups(),
-    })
+    this.api
+      .getPlanningDashboard(months)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ current, future, groups }) => {
-          this.currentProjection.set(current);
-          this.futureProjections.set(future);
-          this.groups.set(groups);
+        next: (dashboard) => {
+          this.currentProjection.set(dashboard.mesAtual);
+          this.futureProjections.set(dashboard.mesesPosteriores);
+          this.fgtsProjection.set(dashboard.fgtsMesesPosteriores);
+          this.currentFgtsBalance.set(dashboard.saldoFgtsAtual);
+          this.fgtsError.set(dashboard.erroFgts);
+          this.groups.set(dashboard.grupos);
           this.selectedPeriod.set(selectedPeriod);
           this.loading.set(false);
-          this.api
-            .getFutureFgts(months)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-              next: (projection) => this.fgtsProjection.set(projection),
-              error: (error: unknown) => this.fgtsError.set(parseFinanceError(error)),
-            });
-          this.api
-            .getConfiguration()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-              next: (configuration) => this.currentFgtsBalance.set(configuration.fgtsValorAtual),
-              error: (error: unknown) => this.fgtsError.set(parseFinanceError(error)),
-            });
         },
         error: (error: unknown) => {
           this.loading.set(false);
