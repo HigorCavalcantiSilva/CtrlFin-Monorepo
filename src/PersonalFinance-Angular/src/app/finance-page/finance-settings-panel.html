@@ -1,0 +1,110 @@
+<section class="panel settings-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Seus saldos e projeções</h2>
+      <p>Use os valores atuais para começar o planejamento com uma base realista.</p>
+    </div>
+    @if (ready()) {
+      @if (configured()) {
+        <span class="configured-badge"><i></i> Configuração ativa</span>
+      } @else {
+        <span class="configured-badge setup-badge"><i></i> Configuração inicial</span>
+      }
+    }
+  </div>
+
+  @if (ready() && !configured()) {
+    <div class="notice-box setup-notice">
+      <app-finance-icon [name]="icons.infoCircle" [size]="18" />
+      <span>Informe seus saldos atuais. Essa será a base das projeções futuras.</span>
+    </div>
+  }
+
+  @if (ready()) {
+    <form class="settings-form" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="settings-section-title">
+        <span class="settings-section-icon"><app-finance-icon [name]="icons.wallet" [size]="18" /></span>
+        <div><strong>Saldos atuais</strong><span>Valores disponíveis hoje</span></div>
+      </div>
+      <div class="form-grid">
+        <label
+          class="field"
+          [class.field-invalid]="form.controls.poupancaValorAtual.touched && form.controls.poupancaValorAtual.invalid"
+        >
+          <span>Saldo da poupança</span>
+          <p-inputnumber
+            formControlName="poupancaValorAtual"
+            mode="currency"
+            currency="BRL"
+            locale="pt-BR"
+            [min]="0"
+            [minFractionDigits]="2"
+          />
+          <app-field-error [control]="form.controls.poupancaValorAtual" field="o saldo da poupança" />
+        </label>
+        <label
+          class="field"
+          [class.field-invalid]="form.controls.fgtsValorAtual.touched && form.controls.fgtsValorAtual.invalid"
+        >
+          <span>Saldo atual do FGTS</span>
+          <p-inputnumber
+            formControlName="fgtsValorAtual"
+            mode="currency"
+            currency="BRL"
+            locale="pt-BR"
+            [min]="0"
+            [minFractionDigits]="2"
+          />
+          <app-field-error [control]="form.controls.fgtsValorAtual" field="o saldo atual do FGTS" />
+        </label>
+      </div>
+
+      <div class="settings-section-title section-spaced">
+        <span class="settings-section-icon"><app-finance-icon [name]="icons.chartLine" [size]="18" /></span>
+        <div><strong>Regras de projeção do FGTS</strong><span>Parâmetros usados nos meses futuros</span></div>
+      </div>
+      <div class="form-grid">
+        <label
+          class="field"
+          [class.field-invalid]="form.controls.fgtsJurosPercentual.touched && form.controls.fgtsJurosPercentual.invalid"
+        >
+          <span>Juros mensais sobre o saldo</span>
+          <p-inputnumber
+            formControlName="fgtsJurosPercentual"
+            suffix="%"
+            [min]="0"
+            [maxFractionDigits]="8"
+            [minFractionDigits]="2"
+          />
+          <small>Até 8 casas decimais. Ex.: 0,00402417% ao mês</small>
+          <app-field-error [control]="form.controls.fgtsJurosPercentual" field="os juros mensais" />
+        </label>
+        <label
+          class="field"
+          [class.field-invalid]="form.controls.fgtsSalarioPercentual.touched && form.controls.fgtsSalarioPercentual.invalid"
+        >
+          <span>Percentual do salário destinado ao FGTS</span>
+          <p-inputnumber
+            formControlName="fgtsSalarioPercentual"
+            suffix="%"
+            [min]="0"
+            [maxFractionDigits]="2"
+            [minFractionDigits]="2"
+          />
+          <small>Usado junto ao salário recorrente cadastrado.</small>
+          <app-field-error
+            [control]="form.controls.fgtsSalarioPercentual"
+            field="o percentual do salário"
+          />
+        </label>
+      </div>
+
+      <div class="form-footer">
+        <span>Os valores serão aplicados nas próximas projeções.</span>
+        <button class="button button-primary" type="submit" [disabled]="saving() || !ready()">
+          {{ saving() ? 'Salvando...' : 'Salvar configurações' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

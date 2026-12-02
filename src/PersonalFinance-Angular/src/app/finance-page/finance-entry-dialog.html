@@ -1,0 +1,141 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="updateVisibility($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [contentStyle]="calendarOpen() ? { overflow: 'hidden' } : undefined"
+  [header]="(editingRow() ? 'Editar ' : 'Novo ') + (section().kind === 'groups' ? 'grupo' : section().income ? 'ganho' : 'gasto')"
+  [style]="{ width: 'min(38rem, calc(100vw - 2rem))' }"
+>
+  <form class="entry-form" [formGroup]="form" (ngSubmit)="submit()">
+    @if (section().kind === 'groups') {
+      <label class="field" [class.field-invalid]="form.controls.nome.touched && form.controls.nome.invalid">
+        <span>Nome do grupo</span>
+        <input pInputText formControlName="nome" placeholder="Ex.: Moradia, alimentação..." />
+        <app-field-error [control]="form.controls.nome" field="o nome do grupo" />
+      </label>
+    } @else {
+      <label class="field" [class.field-invalid]="form.controls.descricao.touched && form.controls.descricao.invalid">
+        <span>Descrição</span>
+        <input pInputText formControlName="descricao" placeholder="Ex.: Salário, aluguel..." />
+        <app-field-error [control]="form.controls.descricao" field="a descrição" />
+      </label>
+      <label class="field" [class.field-invalid]="form.controls.grupoId.touched && form.controls.grupoId.invalid">
+        <span>Grupo</span>
+        <p-select
+          formControlName="grupoId"
+          [options]="groups()"
+          optionLabel="nome"
+          optionValue="id"
+          placeholder="Selecione um grupo"
+        />
+        <app-field-error [control]="form.controls.grupoId" field="um grupo" />
+      </label>
+      <div class="form-grid">
+        <label class="field" [class.field-invalid]="form.controls.valor.touched && form.controls.valor.invalid">
+          <span>Valor</span>
+          <p-inputnumber
+            formControlName="valor"
+            mode="currency"
+            currency="BRL"
+            locale="pt-BR"
+            [min]="0.01"
+            [minFractionDigits]="2"
+          />
+          <app-field-error [control]="form.controls.valor" field="um valor" />
+        </label>
+        <label class="field">
+          <span>Conta movimentada</span>
+          <p-select
+            formControlName="contaMovimentada"
+            [options]="accountOptions"
+            optionLabel="label"
+            optionValue="value"
+          />
+        </label>
+      </div>
+
+      @if (section().recurring) {
+        <div class="form-grid">
+          <label class="field">
+            <span>Início da recorrência</span>
+            <p-datepicker
+              formControlName="inicioMesAno"
+              view="month"
+              dateFormat="mm/yy"
+              [showIcon]="true"
+              appendTo="body"
+              [baseZIndex]="1200"
+              (onShow)="updateCalendarState(true)"
+              (onClose)="updateCalendarState(false)"
+              placeholder="Opcional"
+            />
+          </label>
+          <label class="field">
+            <span>Fim da recorrência</span>
+            <p-datepicker
+              formControlName="fimMesAno"
+              view="month"
+              dateFormat="mm/yy"
+              [showIcon]="true"
+              appendTo="body"
+              [baseZIndex]="1200"
+              (onShow)="updateCalendarState(true)"
+              (onClose)="updateCalendarState(false)"
+              placeholder="Sem data final"
+            />
+          </label>
+        </div>
+      } @else {
+        <div class="form-grid">
+          <label class="field" [class.field-invalid]="form.controls.mesAno.touched && form.controls.mesAno.invalid">
+            <span>Mês do lançamento</span>
+            <p-datepicker
+              formControlName="mesAno"
+              view="month"
+              dateFormat="mm/yy"
+              [showIcon]="true"
+              appendTo="body"
+              [baseZIndex]="1200"
+              (onShow)="updateCalendarState(true)"
+              (onClose)="updateCalendarState(false)"
+            />
+            <app-field-error [control]="form.controls.mesAno" field="o mês do lançamento" />
+          </label>
+          @if (!section().income) {
+            <label
+              class="field"
+              [class.field-invalid]="form.controls.quantidadeParcelas.touched && form.controls.quantidadeParcelas.invalid"
+            >
+              <span>Quantidade de parcelas</span>
+              <p-inputnumber
+                formControlName="quantidadeParcelas"
+                [min]="1"
+                [max]="120"
+                [showButtons]="true"
+                [useGrouping]="false"
+              />
+              <app-field-error
+                [control]="form.controls.quantidadeParcelas"
+                field="a quantidade de parcelas"
+              />
+            </label>
+          } @else {
+            <label class="field field-checkbox">
+              <input type="checkbox" formControlName="recebido" />
+              <span>Já recebido</span>
+            </label>
+          }
+        </div>
+      }
+    }
+
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" (click)="close()">Cancelar</button>
+      <button type="submit" class="button button-primary" [disabled]="saving()">
+        {{ saving() ? 'Salvando...' : 'Salvar' }}
+      </button>
+    </div>
+  </form>
+</p-dialog>

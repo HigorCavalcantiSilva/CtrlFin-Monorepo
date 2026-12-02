@@ -10,6 +10,16 @@ Aplicação de finanças pessoais em Angular 21, com componentes PrimeNG e inter
 - Tabelas com busca, formulários em diálogo e confirmação de exclusão.
 - Cadastro e login com sessão protegida por cookie; ao criar a primeira conta, os dados financeiros existentes são associados a ela.
 
+## Organização da interface financeira
+
+`finance-page` coordena a rota e as operações da API; os componentes filhos isolam as responsabilidades visuais e os formulários:
+
+- `finance-planning-dashboard`: resumo, gráfico e painéis mensais.
+- `finance-record-list` e `finance-record-details`: listagem e visualização de registros.
+- `finance-entry-dialog` e `finance-settings-panel`: formulários de lançamento e configurações.
+- `finance-record.utils.ts`: regras compartilhadas de status, recorrência e parcelamento.
+- `shared/field-error`: mensagens reutilizáveis de validação.
+
 ## Desenvolvimento local
 
 Inicie a API em um terminal, usando o perfil HTTPS:

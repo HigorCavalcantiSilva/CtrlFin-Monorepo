@@ -1,0 +1,254 @@
+@if (currentProjection()) {
+  <section class="summary-grid" aria-label="Resumo do período">
+    <article class="summary-card">
+      <div class="summary-icon income-icon">
+        <app-finance-icon [name]="icons.arrowDownLeft" [size]="20" />
+      </div>
+      <p>Ganhos previstos</p>
+      <strong>{{ formatCurrency(totals()?.valorTotalGanho) }}</strong>
+      <span>no período selecionado</span>
+    </article>
+    <article class="summary-card">
+      <div class="summary-icon expense-icon">
+        <app-finance-icon [name]="icons.arrowUpRight" [size]="20" />
+      </div>
+      <p>Gastos previstos</p>
+      <strong>{{ formatCurrency(totals()?.valorTotalGasto) }}</strong>
+      <span>no período selecionado</span>
+    </article>
+    <article class="summary-card" [class.summary-negative]="monthlySurplus() < 0">
+      <div class="summary-icon surplus-icon">
+        <app-finance-icon [name]="icons.chartLine" [size]="20" />
+      </div>
+      <p>Sobra no mês</p>
+      <strong>{{ formatCurrency(monthlySurplus()) }}</strong>
+      <span>ganhos menos gastos</span>
+    </article>
+    <article class="summary-card">
+      <div class="summary-icon balance-icon">
+        <app-finance-icon [name]="icons.wallet" [size]="20" />
+      </div>
+      <p>Saldo projetado</p>
+      <strong>{{ formatCurrency(totals()?.valorPoupancaAtual) }}</strong>
+      <span>inclui o saldo anterior</span>
+    </article>
+    <article class="summary-card">
+      <div class="summary-icon reserve-icon">
+        <app-finance-icon [name]="icons.buildingColumns" [size]="20" />
+      </div>
+      <p>Saldo inicial</p>
+      <strong>{{ formatCurrency(totals()?.valorPoupancaAnterior) }}</strong>
+      <span>base do planejamento</span>
+    </article>
+  </section>
+
+  <section class="panel projection-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Fluxo financeiro</h2>
+        <p>Compare ganhos e gastos mês a mês</p>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-dot income-dot"></i> Ganhos</span>
+        <span><i class="legend-dot expense-dot"></i> Gastos</span>
+      </div>
+    </div>
+
+    <div class="projection-chart" aria-label="Gráfico de ganhos e gastos projetados">
+      @for (month of months(); track month.ano + '-' + month.mes; let index = $index) {
+        <button
+          type="button"
+          class="chart-month"
+          [class.selected]="selectedPeriod() === (index === 0 ? -1 : index - 1)"
+          [attr.aria-label]="'Ver ' + periodLabel(month) + ' de ' + month.ano"
+          (click)="changePeriod(index === 0 ? -1 : index - 1)"
+        >
+          <span class="chart-bars">
+            <i class="chart-bar income-bar" [style.height.%]="chartBar(month.totaisMes?.valorTotalGanho)"></i>
+            <i class="chart-bar expense-bar" [style.height.%]="chartBar(month.totaisMes?.valorTotalGasto)"></i>
+          </span>
+          <span class="chart-month-label">{{ periodLabel(month) }}</span>
+          <span class="chart-year">{{ month.ano }}</span>
+        </button>
+      } @empty {
+        <p class="empty-message">Não há meses para exibir. Atualize a projeção.</p>
+      }
+    </div>
+  </section>
+
+  @if (projection(); as monthProjection) {
+    <section class="details-grid">
+      <article class="panel detail-panel income-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">GANHOS</p>
+            <h2>Entradas do mês</h2>
+          </div>
+          <span class="count-pill">{{ incomes().length }} {{ incomes().length === 1 ? 'entrada' : 'entradas' }}</span>
+        </div>
+
+        @if (incomes().length > 0) {
+          <div class="income-cards">
+            @for (entry of incomes(); track entry.id + entry.descricao) {
+              <article
+                class="income-card clickable-detail"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="'Ver detalhes de ' + entry.descricao"
+                (click)="openDetails(entry)"
+                (keydown.enter)="openDetails(entry)"
+                (keydown.space)="openDetails(entry); $event.preventDefault()"
+              >
+                <span class="transaction-mark transaction-income">
+                  <app-finance-icon [name]="icons.arrowDownLeft" [size]="16" />
+                </span>
+                <div class="transaction-info">
+                  <strong>{{ entry.descricao }}</strong>
+                  <span>
+                    {{ rowGroup(entry) }} · {{ rowAccount(entry) }}
+                    @if (entry.inicioMesAno || entry.fimMesAno) { · Recorrente }
+                  </span>
+                  <span
+                    class="status-indicator"
+                    [class.status-paid]="statusMarker(entry) === 'paid'"
+                    [class.status-pending]="statusMarker(entry) === 'pending'"
+                    [class.status-unlaunched]="statusMarker(entry) === 'unlaunched'"
+                    role="img"
+                    [attr.aria-label]="rowStatus(entry)"
+                    [attr.title]="rowStatus(entry)"
+                  >
+                    @if (statusMarker(entry) === 'paid') {
+                      <app-finance-icon [name]="icons.dollar" [size]="12" />
+                    }
+                  </span>
+                </div>
+                <strong class="transaction-amount amount-income">+{{ formatCurrency(entry.valor) }}</strong>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state compact-empty panel-empty">
+            <span class="empty-illustration"><app-finance-icon [name]="icons.calendar" [size]="24" /></span>
+            <strong>Nenhum ganho neste mês</strong>
+            <span>As entradas previstas aparecerão aqui.</span>
+          </div>
+        }
+      </article>
+
+      <article class="panel detail-panel expense-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">GASTOS</p>
+            <h2>Despesas do mês</h2>
+          </div>
+          <span class="count-pill">{{ expenses().length }} {{ expenses().length === 1 ? 'item' : 'itens' }}</span>
+        </div>
+
+        @if (expenses().length > 0) {
+          <div class="projection-list">
+            @for (entry of expenses(); track entry.id + entry.descricao) {
+              <div
+                class="projection-row clickable-detail"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="'Ver detalhes de ' + entry.descricao"
+                (click)="openDetails(entry)"
+                (keydown.enter)="openDetails(entry)"
+                (keydown.space)="openDetails(entry); $event.preventDefault()"
+              >
+                <span class="transaction-mark">
+                  <app-finance-icon [name]="icons.arrowUpRight" [size]="16" />
+                </span>
+                <div class="transaction-info">
+                  <strong>{{ entry.descricao }}</strong>
+                  @if (isInstallment(entry)) {
+                    <span class="installment-badge">{{ installmentLabel(entry) }}</span>
+                  }
+                  <span>
+                    {{ rowGroup(entry) }} · {{ rowAccount(entry) }}
+                    @if (entry.inicioMesAno || entry.fimMesAno) { · Recorrente }
+                  </span>
+                </div>
+                <span
+                  class="status-indicator"
+                  [class.status-paid]="statusMarker(entry) === 'paid'"
+                  [class.status-pending]="statusMarker(entry) === 'pending'"
+                  [class.status-unlaunched]="statusMarker(entry) === 'unlaunched'"
+                  role="img"
+                  [attr.aria-label]="rowStatus(entry)"
+                  [attr.title]="rowStatus(entry)"
+                >
+                  @if (statusMarker(entry) === 'paid') {
+                    <app-finance-icon [name]="icons.dollar" [size]="12" />
+                  }
+                </span>
+                <strong class="transaction-amount">−{{ formatCurrency(entry.valor) }}</strong>
+              </div>
+            }
+          </div>
+        } @else if (showEmpty()) {
+          <div class="empty-state compact-empty panel-empty">
+            <span class="empty-illustration"><app-finance-icon [name]="icons.calendar" [size]="24" /></span>
+            <strong>Nenhum gasto neste mês</strong>
+            <span>As despesas previstas aparecerão aqui.</span>
+          </div>
+        }
+      </article>
+
+      <article class="panel reserve-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PATRIMÔNIO</p>
+            <h2>Projeção do mês</h2>
+            <p>{{ periodLabel(monthProjection) }} de {{ monthProjection.ano }}</p>
+          </div>
+          <span class="reserve-mark"><app-finance-icon [name]="icons.buildingColumns" [size]="19" /></span>
+        </div>
+
+        <div class="asset-metrics">
+          <div class="asset-metric">
+            <span>Poupança projetada</span>
+            <strong>{{ formatCurrency(totals()?.valorPoupancaAtual) }}</strong>
+          </div>
+          <div class="asset-metric">
+            <span>FGTS projetado</span>
+            <strong>{{ selectedFgtsValue() === null ? '—' : formatCurrency(selectedFgtsValue()) }}</strong>
+          </div>
+          <div class="asset-metric asset-total">
+            <span>Patrimônio estimado</span>
+            <strong>{{ projectedAssetsTotal() === null ? '—' : formatCurrency(projectedAssetsTotal()) }}</strong>
+          </div>
+        </div>
+
+        <div class="reserve-heading">Evolução do FGTS</div>
+        @if (fgtsProjection().length > 0) {
+          @for (month of fgtsProjection(); track month.ano + '-' + month.mes) {
+            <div
+              class="reserve-row"
+              [class.reserve-row-selected]="month.mes === monthProjection.mes && month.ano === monthProjection.ano"
+            >
+              <span>{{ periodLabel(month) }} {{ month.ano }}</span>
+              <strong>{{ formatCurrency(month.valorFGTS) }}</strong>
+            </div>
+          }
+        } @else if (fgtsError()) {
+          <div class="notice-box">
+            <app-finance-icon [name]="icons.infoCircle" [size]="17" />
+            <span>{{ fgtsError() }}</span>
+          </div>
+          <a class="text-link" routerLink="/configuracoes">Revisar configurações</a>
+        } @else {
+          <div class="empty-state compact-empty">
+            <span>O FGTS aparecerá quando houver salário recorrente cadastrado.</span>
+          </div>
+        }
+      </article>
+    </section>
+  }
+} @else {
+  <div class="empty-state">
+    <span class="empty-illustration"><app-finance-icon [name]="icons.chartPie" [size]="26" /></span>
+    <strong>Seu planejamento começa aqui</strong>
+    <span>Cadastre grupos e lançamentos para visualizar seu fluxo financeiro.</span>
+  </div>
+}

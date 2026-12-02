@@ -1,0 +1,119 @@
+<section class="panel list-panel">
+  <div class="list-toolbar">
+    <div>
+      <h2>{{ section().kind === 'groups' ? 'Categorias cadastradas' : 'Lançamentos cadastrados' }}</h2>
+      <p>{{ visibleRows().length }} {{ visibleRows().length === 1 ? 'registro' : 'registros' }}</p>
+    </div>
+    <label class="search-field">
+      <app-finance-icon [name]="icons.search" [size]="17" />
+      <input
+        type="search"
+        placeholder="Buscar..."
+        aria-label="Buscar registros"
+        (input)="onSearch($event)"
+      />
+    </label>
+  </div>
+
+  @if (section().kind === 'entries' && groups().length === 0 && !loading() && !error()) {
+    <div class="notice-box group-notice">
+      <app-finance-icon [name]="icons.exclamationTriangle" [size]="18" />
+      <span>Crie um grupo antes de cadastrar lançamentos.</span>
+      <a class="text-link" routerLink="/grupos">Criar grupo</a>
+    </div>
+  }
+
+  <p-table
+    [value]="visibleRows()"
+    dataKey="id"
+    [paginator]="visibleRows().length > 8"
+    [rows]="8"
+    [rowHover]="true"
+    [tableStyle]="{ 'min-width': section().kind === 'groups' ? '34rem' : '58rem' }"
+    [attr.aria-label]="section().title"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>{{ section().kind === 'groups' ? 'Nome do grupo' : 'Descrição' }}</th>
+        @if (section().kind === 'entries') {
+          <th>Grupo</th>
+          <th>{{ section().recurring ? 'Vigência' : 'Mês' }}</th>
+          <th>Conta</th>
+          <th>Status</th>
+          <th class="amount-column">Valor</th>
+        }
+        <th class="actions-column">Ações</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr
+        [class.installment-row]="isInstallment(row)"
+        class="clickable-row"
+        tabindex="0"
+        [attr.aria-label]="'Ver detalhes de ' + rowName(row)"
+        (click)="openDetails(row)"
+        (keydown.enter)="openDetails(row)"
+        (keydown.space)="openDetails(row); $event.preventDefault()"
+      >
+        <td>
+          <div class="description-cell">
+            <span class="row-marker" [class.row-marker-income]="section().income">
+              <app-finance-icon
+                [name]="section().kind === 'groups' ? icons.folder : section().income ? icons.arrowDownLeft : icons.arrowUpRight"
+                [size]="16"
+              />
+            </span>
+            <strong>{{ rowName(row) }}</strong>
+            @if (isInstallment(row)) {
+              <span class="installment-badge">{{ installmentLabel(row) }}</span>
+            }
+          </div>
+        </td>
+        @if (section().kind === 'entries') {
+          <td>{{ rowGroup(row) }}</td>
+          <td>{{ rowPeriod(row) }}</td>
+          <td>{{ rowAccount(row) }}</td>
+          <td><p-tag [value]="rowStatus(row)" [severity]="rowStatusSeverity(row)" /></td>
+          <td class="amount-column" [class.amount-income]="section().income">
+            {{ formatCurrency(rowValue(row)) }}
+          </td>
+        }
+        <td class="actions-column">
+          <div class="row-actions" (keydown)="$event.stopPropagation()">
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="'Editar ' + rowName(row)"
+              (click)="editRow(row, $event)"
+            >
+              <app-finance-icon [name]="icons.pencil" [size]="16" />
+            </button>
+            <button
+              type="button"
+              class="icon-button delete-action"
+              [attr.aria-label]="'Excluir ' + rowName(row)"
+              (click)="deleteRow(row, $event)"
+            >
+              <app-finance-icon [name]="icons.trash" [size]="16" />
+            </button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td [attr.colspan]="section().kind === 'groups' ? 2 : 7">
+          @if (!loading() && !error()) {
+            <div class="table-empty">
+              <span class="empty-illustration"><app-finance-icon [name]="icons.inbox" [size]="23" /></span>
+              <strong>{{ searchTerm() ? 'Nenhum resultado encontrado' : 'Ainda não há registros' }}</strong>
+              <span>
+                {{ searchTerm() ? 'Tente outra busca.' : 'Use o botão acima para adicionar seu primeiro registro.' }}
+              </span>
+            </div>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</section>

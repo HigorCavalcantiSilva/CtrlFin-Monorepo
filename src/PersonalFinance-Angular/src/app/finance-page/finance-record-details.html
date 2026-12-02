@@ -1,0 +1,95 @@
+<p-dialog
+  [visible]="item() !== null"
+  (visibleChange)="close.emit()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [header]="title()"
+  [style]="{ width: 'min(38rem, calc(100vw - 2rem))' }"
+>
+  @if (item(); as detail) {
+    @if (isGroup(detail)) {
+      <div class="detail-hero group-detail-hero">
+        <span class="row-marker"><app-finance-icon [name]="icons.folder" [size]="17" /></span>
+        <div>
+          <p class="eyebrow">GRUPO</p>
+          <h2>{{ detail.nome }}</h2>
+          <span>Categoria usada para organizar lançamentos financeiros.</span>
+        </div>
+        <p-tag [value]="detail.ativo ? 'Ativo' : 'Inativo'" [severity]="detail.ativo ? 'success' : 'warn'" />
+      </div>
+      <div class="detail-readonly-grid">
+        <div class="detail-readonly-item">
+          <span>Nome do grupo</span>
+          <strong>{{ detail.nome }}</strong>
+        </div>
+        <div class="detail-readonly-item">
+          <span>Situação</span>
+          <strong>{{ detail.ativo ? 'Ativo' : 'Inativo' }}</strong>
+        </div>
+      </div>
+    } @else {
+      <div class="detail-hero">
+        <span class="row-marker" [class.row-marker-income]="isIncomeEntry(detail)">
+          <app-finance-icon
+            [name]="isIncomeEntry(detail) ? icons.arrowDownLeft : icons.arrowUpRight"
+            [size]="17"
+          />
+        </span>
+        <div>
+          <p class="eyebrow">{{ isIncomeEntry(detail) ? 'GANHO' : 'GASTO' }}</p>
+          <h2>{{ detail.descricao }}</h2>
+          <span>{{ formatCurrency(detail.valor) }}</span>
+        </div>
+        <p-tag [value]="rowStatus(detail)" [severity]="rowStatusSeverity(detail)" />
+      </div>
+      <div class="detail-readonly-grid">
+        <div class="detail-readonly-item">
+          <span>Valor</span>
+          <strong>{{ formatCurrency(detail.valor) }}</strong>
+        </div>
+        <div class="detail-readonly-item">
+          <span>Grupo</span>
+          <strong>{{ rowGroup(detail) }}</strong>
+        </div>
+        <div class="detail-readonly-item">
+          <span>{{ isRecurringEntry(detail) ? 'Vigência' : 'Mês' }}</span>
+          <strong>{{ detailPeriod(detail) }}</strong>
+        </div>
+        <div class="detail-readonly-item">
+          <span>Conta movimentada</span>
+          <strong>{{ rowAccount(detail) }}</strong>
+        </div>
+        <div class="detail-readonly-item">
+          <span>Status</span>
+          <strong>{{ rowStatus(detail) }}</strong>
+        </div>
+        @if (isRecurringEntry(detail)) {
+          <div class="detail-readonly-item">
+            <span>Tipo</span>
+            <strong>Recorrente</strong>
+          </div>
+        }
+      </div>
+      @if (isInstallment(detail)) {
+        <div class="installment-detail">
+          <span class="installment-badge">{{ installmentLabel(detail) }}</span>
+          <span>Este gasto faz parte de um parcelamento.</span>
+        </div>
+      }
+    }
+    <div class="detail-dialog-actions">
+      @if (isEntry(detail) && canChangeStatus(detail)) {
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="savingStatus()"
+          (click)="requestStatusChange(detail)"
+        >
+          {{ savingStatus() ? 'Salvando...' : statusActionLabel(detail) }}
+        </button>
+      }
+      <button type="button" class="button button-quiet" (click)="close.emit()">Fechar</button>
+    </div>
+  }
+</p-dialog>
