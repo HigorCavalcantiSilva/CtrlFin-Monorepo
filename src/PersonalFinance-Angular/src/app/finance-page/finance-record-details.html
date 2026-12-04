@@ -80,7 +80,7 @@
       }
       @if (section().kind === 'planning' && isRecurringEntry(detail)) {
         @if (editingValue()) {
-          <form class="monthly-value-editor" (ngSubmit)="saveRecurringValue(detail)">
+          <div class="monthly-value-editor">
             <div>
               <strong>Valor de {{ selectedMonthLabel() }}</strong>
               <span>Este ajuste vale somente para este mês; a recorrência original não será alterada.</span>
@@ -99,11 +99,16 @@
             }
             <div class="detail-dialog-actions">
               <button type="button" class="button button-quiet" (click)="cancelValueEdit()">Cancelar</button>
-              <button type="submit" class="button button-primary" [disabled]="savingValue()">
+              <button
+                type="button"
+                class="button button-primary"
+                [disabled]="savingValue()"
+                (click)="saveRecurringValue(detail)"
+              >
                 {{ savingValue() ? 'Salvando...' : 'Salvar valor do mês' }}
               </button>
             </div>
-          </form>
+          </div>
         } @else {
           <button
             type="button"

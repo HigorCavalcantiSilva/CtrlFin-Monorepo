@@ -30,7 +30,7 @@
           optionLabel="nome"
           optionValue="id"
           placeholder="Selecione um grupo"
-          appendTo="body"
+          (onChange)="selectGroup($event.value)"
         />
         <app-field-error [control]="form.controls.grupoId" field="um grupo" />
       </div>

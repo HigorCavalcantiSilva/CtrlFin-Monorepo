@@ -101,6 +101,26 @@ export class FinanceEntryDialog {
     this.calendarOpen.set(open);
   }
 
+  protected selectGroup(value: unknown): void {
+    let groupId: number | null = null;
+    if (typeof value === 'number' || typeof value === 'string') {
+      const parsedId = Number(value);
+      if (Number.isInteger(parsedId)) {
+        groupId = parsedId;
+      }
+    } else if (value !== null && typeof value === 'object' && 'id' in value) {
+      const parsedId = Number(value.id);
+      if (Number.isInteger(parsedId)) {
+        groupId = parsedId;
+      }
+    }
+
+    const selectedGroup = this.groups().find((group) => group.id === groupId);
+    this.form.controls.grupoId.setValue(selectedGroup?.id ?? null);
+    this.form.controls.grupoId.markAsDirty();
+    this.form.controls.grupoId.markAsTouched();
+  }
+
   protected submit(): void {
     const section = this.section();
     const row = this.editingRow();
