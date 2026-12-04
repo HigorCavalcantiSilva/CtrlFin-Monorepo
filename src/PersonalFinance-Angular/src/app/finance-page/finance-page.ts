@@ -31,7 +31,12 @@ import { FinanceRecordList } from './finance-record-list';
 import { FinanceSettingsPanel } from './finance-settings-panel';
 import { FinanceRow, FinanceSection, SectionKey, financeSections } from './finance-page.types';
 import { parseFinanceError } from './finance-page.utils';
-import { isIncomeEntry, isRecurringTemplate } from './finance-record.utils';
+import {
+  isFinanceEntry,
+  isIncomeEntry,
+  isInstallment,
+  isRecurringTemplate,
+} from './finance-record.utils';
 
 @Component({
   selector: 'app-finance-page',
@@ -124,6 +129,11 @@ export class FinancePage implements OnInit {
     this.dialogVisible.set(true);
   }
 
+  protected editDetailEntry(row: FinanceEntry): void {
+    this.closeDetails();
+    this.openEdit(row);
+  }
+
   protected openDetails(row: FinanceRow): void {
     this.selectedDetail.set(row);
   }
@@ -200,9 +210,16 @@ export class FinancePage implements OnInit {
 
   protected deleteRow(row: FinanceRow): void {
     const page = this.section();
+    const deletesInstallmentGroup =
+      page.key === 'gastos' &&
+      isFinanceEntry(row) &&
+      row.gastoParcelaInicialId == null &&
+      isInstallment(row, this.rows(), null);
     this.confirmation.confirm({
       header: 'Confirmar exclusão',
-      message: `Deseja excluir “${this.rowName(row)}”? Esta ação não pode ser desfeita.`,
+      message: deletesInstallmentGroup
+        ? `Deseja excluir o parcelamento “${this.rowName(row)}” e todas as suas parcelas? Esta ação não pode ser desfeita.`
+        : `Deseja excluir “${this.rowName(row)}”? Esta ação não pode ser desfeita.`,
       acceptLabel: 'Excluir',
       rejectLabel: 'Cancelar',
       acceptButtonStyleClass: 'p-button-danger',
@@ -212,6 +229,7 @@ export class FinancePage implements OnInit {
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
             next: () => {
+              this.closeDetails();
               this.messages.add({ severity: 'success', summary: 'Registro excluído' });
               this.loadSection();
             },

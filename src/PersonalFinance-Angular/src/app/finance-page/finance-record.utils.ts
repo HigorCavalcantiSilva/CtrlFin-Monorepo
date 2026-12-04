@@ -113,6 +113,60 @@ export function installmentLabel(row: FinanceEntry): string {
   return current !== null && total ? `Parcela ${current}/${total}` : 'Parcelada';
 }
 
+export function expenseInstallments(row: FinanceEntry, rows: FinanceRow[]): FinanceEntry[] {
+  const rootId = row.gastoParcelaInicialId ?? row.id;
+  const installments = rows.filter(
+    (candidate): candidate is FinanceEntry =>
+      isFinanceEntry(candidate) &&
+      (candidate.id === rootId || candidate.gastoParcelaInicialId === rootId),
+  );
+  if (!isInstallment(row, installments, null)) {
+    return [];
+  }
+
+  return installments.sort((left, right) => {
+    const leftNumber = left.atualParcela ?? (left.id === rootId ? 1 : left.id);
+    const rightNumber = right.atualParcela ?? (right.id === rootId ? 1 : right.id);
+    return leftNumber - rightNumber;
+  });
+}
+
+export function groupExpenseRows(rows: FinanceRow[]): FinanceEntry[] {
+  const regularEntries: FinanceEntry[] = [];
+  const installmentGroups = new Map<number, FinanceEntry[]>();
+
+  for (const row of rows) {
+    if (!isFinanceEntry(row)) {
+      continue;
+    }
+
+    if (!isInstallment(row, rows, null)) {
+      regularEntries.push(row);
+      continue;
+    }
+
+    const rootId = row.gastoParcelaInicialId ?? row.id;
+    const group = installmentGroups.get(rootId) ?? [];
+    group.push(row);
+    installmentGroups.set(rootId, group);
+  }
+
+  const representatives = Array.from(installmentGroups, ([rootId, installments]) => {
+    const root = installments.find((entry) => entry.id === rootId);
+    if (root) {
+      return root;
+    }
+
+    return installments.sort((left, right) => {
+      const leftNumber = left.atualParcela ?? left.id;
+      const rightNumber = right.atualParcela ?? right.id;
+      return leftNumber - rightNumber;
+    })[0];
+  });
+
+  return [...regularEntries, ...representatives];
+}
+
 export function rowGroup(row: FinanceRow, groups: FinanceGroup[]): string {
   return isFinanceEntry(row)
     ? (groups.find((group) => group.id === row.grupoId)?.nome ?? '—')

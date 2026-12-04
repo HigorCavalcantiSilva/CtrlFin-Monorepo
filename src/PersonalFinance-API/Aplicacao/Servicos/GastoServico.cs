@@ -94,8 +94,7 @@ namespace Aplicacao.Servicos
 
         public async Task<ResponseDTO<List<VisualizarGastoDTO>>> ObterLista()
         {
-            DateTime primeiroDiaMesAtual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
-            List<Gasto> gastosLista = await _repositorio.ObterAtivosDesdeAsync(primeiroDiaMesAtual);
+            List<Gasto> gastosLista = await _repositorio.ObterAtivosAsync();
 
             return new(StatusCodes.Status200OK, _mapper.Map<List<VisualizarGastoDTO>>(gastosLista));
         }

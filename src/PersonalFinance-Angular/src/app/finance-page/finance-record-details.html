@@ -72,7 +72,71 @@
           </div>
         }
       </div>
-      @if (isInstallment(detail)) {
+      @if (installmentRows().length > 0) {
+        <section class="installment-schedule" aria-label="Parcelas do gasto">
+          <div class="installment-schedule-heading">
+            <h3>Parcelas</h3>
+            <span>{{ installmentRows().length }} no total</span>
+          </div>
+          <div class="installment-schedule-scroll">
+            <table class="installment-schedule-table">
+              <thead>
+                <tr>
+                  <th>Parcela</th>
+                  <th>Mês</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (installment of installmentRows(); track installment.id) {
+                  <tr>
+                    <td><span class="installment-badge">{{ installmentLabel(installment) }}</span></td>
+                    <td>{{ detailPeriod(installment) }}</td>
+                    <td>{{ formatCurrency(installment.valor) }}</td>
+                    <td>
+                      <p-tag
+                        [value]="rowStatus(installment)"
+                        [severity]="rowStatusSeverity(installment)"
+                      />
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <button
+                          type="button"
+                          class="button button-quiet installment-action"
+                          [disabled]="savingStatus()"
+                          [attr.aria-label]="statusActionLabel(installment) + ' ' + installmentLabel(installment)"
+                          (click)="requestStatusChange(installment)"
+                        >
+                          {{ installment.recebido ? 'Desfazer pagamento' : 'Marcar pago' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="icon-button"
+                          [attr.aria-label]="'Editar ' + installmentLabel(installment)"
+                          (click)="requestEdit(installment)"
+                        >
+                          <app-finance-icon [name]="icons.pencil" [size]="15" />
+                        </button>
+                        <button
+                          type="button"
+                          class="icon-button delete-action"
+                          [attr.aria-label]="'Excluir ' + installmentLabel(installment)"
+                          (click)="requestRemove(installment)"
+                        >
+                          <app-finance-icon [name]="icons.trash" [size]="15" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      } @else if (isInstallment(detail)) {
         <div class="installment-detail">
           <span class="installment-badge">{{ installmentLabel(detail) }}</span>
           <span>Este gasto faz parte de um parcelamento.</span>
@@ -122,7 +186,7 @@
       }
     }
     <div class="detail-dialog-actions">
-      @if (isEntry(detail) && canChangeStatus(detail)) {
+      @if (isEntry(detail) && canChangeStatus(detail) && installmentRows().length === 0) {
         <button
           type="button"
           class="button button-primary"

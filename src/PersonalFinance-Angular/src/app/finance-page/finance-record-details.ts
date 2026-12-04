@@ -9,6 +9,7 @@ import { FinanceSection, FinanceRow } from './finance-page.types';
 import { formatCurrency } from './finance-page.utils';
 import {
   detailPeriod,
+  expenseInstallments,
   installmentLabel,
   isFinanceEntry,
   isInstallment,
@@ -37,9 +38,19 @@ export class FinanceRecordDetails {
 
   readonly close = output<void>();
   readonly changeStatus = output<FinanceEntry>();
+  readonly editEntry = output<FinanceEntry>();
+  readonly removeEntry = output<FinanceEntry>();
   readonly editRecurringValue = output<{ entry: FinanceEntry; value: number }>();
 
   protected readonly editingValue = signal(false);
+  protected readonly installmentRows = computed(() => {
+    const item = this.item();
+    if (this.section().key !== 'gastos' || !item || !isFinanceEntry(item)) {
+      return [];
+    }
+
+    return expenseInstallments(item, this.rows());
+  });
   readonly savingValue = input(false);
   protected readonly valueControl = new FormControl<number | null>(null, [
     Validators.required,
@@ -49,6 +60,8 @@ export class FinanceRecordDetails {
     arrowDownLeft: 'arrow-down-left',
     arrowUpRight: 'arrow-up-right',
     folder: 'folder',
+    pencil: 'pencil',
+    trash: 'trash',
   } as const;
 
   protected readonly title = computed(() => {
@@ -133,6 +146,14 @@ export class FinanceRecordDetails {
     if (this.isEntry(row)) {
       this.changeStatus.emit(row);
     }
+  }
+
+  protected requestEdit(row: FinanceEntry): void {
+    this.editEntry.emit(row);
+  }
+
+  protected requestRemove(row: FinanceEntry): void {
+    this.removeEntry.emit(row);
   }
 
   protected openValueEditor(row: FinanceEntry): void {

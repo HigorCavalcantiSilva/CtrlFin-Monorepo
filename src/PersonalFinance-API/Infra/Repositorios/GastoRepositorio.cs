@@ -14,12 +14,12 @@ namespace Infra.Repositorios
                 .Where(gasto => gasto.MesAno >= inicio && gasto.MesAno <= fimInclusivo)
                 .ToListAsync();
 
-        public async Task<List<Gasto>> ObterAtivosDesdeAsync(DateTime inicio) =>
+        public async Task<List<Gasto>> ObterAtivosAsync() =>
             await _context.Gasto
                 .AsNoTracking()
-                .Where(gasto => gasto.Ativo && gasto.MesAno >= inicio)
-                .OrderBy(gasto => gasto.GastoParcelaInicialId ?? gasto.Id)
-                .ThenBy(gasto => gasto.AtualParcela ?? (gasto.GastoParcelaInicialId == null ? 1 : gasto.Id))
+                .Where(gasto => gasto.Ativo)
+                .OrderBy(gasto => gasto.MesAno)
+                .ThenBy(gasto => gasto.Id)
                 .ToListAsync();
 
         public async Task<Gasto?> ObterOcorrenciaRecorrenteAsync(

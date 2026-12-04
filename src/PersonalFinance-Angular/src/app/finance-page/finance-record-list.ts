@@ -7,6 +7,8 @@ import { FinanceIcon } from '../shared/finance-icon';
 import { FinanceSection, FinanceRow } from './finance-page.types';
 import { formatCurrency } from './finance-page.utils';
 import {
+  expenseInstallments,
+  groupExpenseRows,
   installmentLabel,
   isFinanceEntry,
   isInstallment,
@@ -39,29 +41,30 @@ export class FinanceRecordList {
 
   protected readonly visibleRows = computed(() => {
     const term = this.searchTerm().trim().toLocaleLowerCase('pt-BR');
-    const rows = this.rows().filter((row) =>
-      this.rowName(row).toLocaleLowerCase('pt-BR').includes(term),
-    );
+    const rows = this.section().key === 'gastos' ? groupExpenseRows(this.rows()) : this.rows();
+    return rows
+      .filter((row) => {
+        if (!term || this.rowName(row).toLocaleLowerCase('pt-BR').includes(term)) {
+          return true;
+        }
 
-    if (this.section().key !== 'gastos') {
-      return rows;
-    }
+        return (
+          this.section().key === 'gastos' &&
+          this.isEntry(row) &&
+          expenseInstallments(row, this.rows()).some((installment) =>
+            installment.descricao.toLocaleLowerCase('pt-BR').includes(term),
+          )
+        );
+      })
+      .sort((left, right) => {
+        if (this.section().key !== 'gastos' || !this.isEntry(left) || !this.isEntry(right)) {
+          return 0;
+        }
 
-    return [...rows].sort((left, right) => {
-      if (!this.isEntry(left) || !this.isEntry(right)) {
-        return 0;
-      }
-
-      const leftRootId = left.gastoParcelaInicialId ?? left.id;
-      const rightRootId = right.gastoParcelaInicialId ?? right.id;
-      if (leftRootId !== rightRootId) {
+        const leftRootId = left.gastoParcelaInicialId ?? left.id;
+        const rightRootId = right.gastoParcelaInicialId ?? right.id;
         return leftRootId - rightRootId;
-      }
-
-      const leftInstallment = left.atualParcela ?? (left.gastoParcelaInicialId == null ? 1 : left.id);
-      const rightInstallment = right.atualParcela ?? (right.gastoParcelaInicialId == null ? 1 : right.id);
-      return leftInstallment - rightInstallment;
-    });
+      });
   });
 
   protected readonly icons = {
@@ -111,6 +114,15 @@ export class FinanceRecordList {
 
   protected installmentLabel(row: FinanceRow): string {
     return isFinanceEntry(row) ? installmentLabel(row) : '';
+  }
+
+  protected installmentSummary(row: FinanceRow): string {
+    if (!isFinanceEntry(row)) {
+      return '';
+    }
+
+    const count = expenseInstallments(row, this.rows()).length;
+    return count > 1 ? `${count} parcelas` : installmentLabel(row);
   }
 
   protected isEntry(row: FinanceRow): row is FinanceEntry {
