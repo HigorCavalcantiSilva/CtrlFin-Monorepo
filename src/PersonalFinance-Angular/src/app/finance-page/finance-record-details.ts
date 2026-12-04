@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { TagModule } from 'primeng/tag';
 import { FinanceEntry, FinanceGroup, MonthlyProjection } from '../models/finance.models';
 import { FinanceIcon } from '../shared/finance-icon';
@@ -21,7 +23,7 @@ import {
 
 @Component({
   selector: 'app-finance-record-details',
-  imports: [DialogModule, FinanceIcon, TagModule],
+  imports: [DialogModule, FinanceIcon, InputNumberModule, ReactiveFormsModule, TagModule],
   templateUrl: './finance-record-details.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,7 +37,14 @@ export class FinanceRecordDetails {
 
   readonly close = output<void>();
   readonly changeStatus = output<FinanceEntry>();
+  readonly editRecurringValue = output<{ entry: FinanceEntry; value: number }>();
 
+  protected readonly editingValue = signal(false);
+  readonly savingValue = input(false);
+  protected readonly valueControl = new FormControl<number | null>(null, [
+    Validators.required,
+    Validators.min(0.01),
+  ]);
   protected readonly icons = {
     arrowDownLeft: 'arrow-down-left',
     arrowUpRight: 'arrow-up-right',
@@ -45,6 +54,18 @@ export class FinanceRecordDetails {
   protected readonly title = computed(() => {
     const item = this.item();
     return item ? `Detalhes: ${this.rowName(item)}` : 'Detalhes do registro';
+  });
+
+  protected readonly selectedMonthLabel = computed(() => {
+    const projection = this.projection();
+    if (!projection) {
+      return '';
+    }
+
+    return new Date(projection.ano, projection.mes - 1, 1).toLocaleDateString('pt-BR', {
+      month: 'long',
+      year: 'numeric',
+    });
   });
 
   protected formatCurrency = formatCurrency;
@@ -112,6 +133,32 @@ export class FinanceRecordDetails {
     if (this.isEntry(row)) {
       this.changeStatus.emit(row);
     }
+  }
+
+  protected openValueEditor(row: FinanceEntry): void {
+    this.valueControl.setValue(row.valor);
+    this.valueControl.markAsUntouched();
+    this.editingValue.set(true);
+  }
+
+  protected cancelValueEdit(): void {
+    this.editingValue.set(false);
+    this.valueControl.reset(null);
+  }
+
+  protected closeDetails(): void {
+    this.cancelValueEdit();
+    this.close.emit();
+  }
+
+  protected saveRecurringValue(row: FinanceEntry): void {
+    this.valueControl.markAsTouched();
+    const value = this.valueControl.value;
+    if (this.valueControl.invalid || value === null) {
+      return;
+    }
+
+    this.editRecurringValue.emit({ entry: row, value });
   }
 
   protected isEntry(row: FinanceRow): row is FinanceEntry {

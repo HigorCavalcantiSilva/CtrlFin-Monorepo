@@ -5,6 +5,7 @@
   [draggable]="false"
   [resizable]="false"
   [header]="title()"
+  (visibleChange)="closeDetails()"
   [style]="{ width: 'min(38rem, calc(100vw - 2rem))' }"
 >
   @if (item(); as detail) {
@@ -77,6 +78,43 @@
           <span>Este gasto faz parte de um parcelamento.</span>
         </div>
       }
+      @if (section().kind === 'planning' && isRecurringEntry(detail)) {
+        @if (editingValue()) {
+          <form class="monthly-value-editor" (ngSubmit)="saveRecurringValue(detail)">
+            <div>
+              <strong>Valor de {{ selectedMonthLabel() }}</strong>
+              <span>Este ajuste vale somente para este mês; a recorrência original não será alterada.</span>
+            </div>
+            <p-inputnumber
+              [formControl]="valueControl"
+              mode="currency"
+              currency="BRL"
+              locale="pt-BR"
+              [min]="0.01"
+              [minFractionDigits]="2"
+              [invalid]="valueControl.touched && valueControl.invalid"
+            />
+            @if (valueControl.touched && valueControl.invalid) {
+              <small class="field-error">Informe um valor maior que zero.</small>
+            }
+            <div class="detail-dialog-actions">
+              <button type="button" class="button button-quiet" (click)="cancelValueEdit()">Cancelar</button>
+              <button type="submit" class="button button-primary" [disabled]="savingValue()">
+                {{ savingValue() ? 'Salvando...' : 'Salvar valor do mês' }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <button
+            type="button"
+            class="button button-quiet monthly-value-trigger"
+            [disabled]="savingValue()"
+            (click)="openValueEditor(detail)"
+          >
+            Editar valor deste mês
+          </button>
+        }
+      }
     }
     <div class="detail-dialog-actions">
       @if (isEntry(detail) && canChangeStatus(detail)) {
@@ -89,7 +127,7 @@
           {{ savingStatus() ? 'Salvando...' : statusActionLabel(detail) }}
         </button>
       }
-      <button type="button" class="button button-quiet" (click)="close.emit()">Fechar</button>
+      <button type="button" class="button button-quiet" (click)="closeDetails()">Fechar</button>
     </div>
   }
 </p-dialog>

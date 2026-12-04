@@ -65,6 +65,22 @@ export class FinanceApi {
       .pipe(map(unwrap));
   }
 
+  updateRecurringOccurrenceValue(
+    controller: 'GanhoRecorrente' | 'GastoRecorrente',
+    id: number,
+    month: number,
+    year: number,
+    value: number,
+  ): Observable<FinanceEntry> {
+    return this.http
+      .put<ApiResponse<FinanceEntry>>(
+        apiUrl(`/${controller}/AtualizarValorOcorrencia/${id}`),
+        {},
+        { params: { mes: month, ano: year, valor: value } },
+      )
+      .pipe(map(unwrap));
+  }
+
   saveGroup(body: Record<string, unknown>, id: number | null): Observable<FinanceGroup> {
     const action = id === null ? 'Inserir' : 'Atualizar';
     return this.http

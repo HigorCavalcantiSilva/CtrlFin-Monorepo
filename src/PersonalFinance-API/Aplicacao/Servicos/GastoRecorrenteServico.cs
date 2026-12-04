@@ -118,6 +118,63 @@ namespace Aplicacao.Servicos
             return new(StatusCodes.Status200OK, _mapper.Map<VisualizarGastoDTO>(gasto));
         }
 
+        public async Task<ResponseDTO<VisualizarGastoDTO>> AtualizarValorOcorrencia(
+            int gastoRecorrenteId,
+            int mes,
+            int ano,
+            double valor)
+        {
+            if (mes is < 1 or > 12 || ano is < 1 or > 9999)
+                return new(StatusCodes.Status400BadRequest, "Mês ou ano inválido.");
+            if (!double.IsFinite(valor) || valor <= 0)
+                return new(StatusCodes.Status400BadRequest, "O valor deve ser maior que zero.");
+
+            GastoRecorrente? recorrencia = await _repositorio.ObterPorIdAsync(gastoRecorrenteId);
+            if (recorrencia is null)
+                return new(StatusCodes.Status404NotFound, "Gasto recorrente não encontrado.");
+
+            DateTime mesOcorrencia = new(ano, mes, 1);
+            DateTime fimMesOcorrencia = ano == 9999 && mes == 12
+                ? DateTime.MaxValue
+                : mesOcorrencia.AddMonths(1).AddTicks(-1);
+            DateTime ultimoDiaMes = ano == 9999 && mes == 12
+                ? DateTime.MaxValue
+                : mesOcorrencia.AddMonths(1).AddDays(-1);
+            if (!recorrencia.Ativo ||
+                (recorrencia.InicioMesAno.HasValue && recorrencia.InicioMesAno.Value > ultimoDiaMes) ||
+                (recorrencia.FimMesAno.HasValue && recorrencia.FimMesAno.Value < mesOcorrencia))
+            {
+                return new(StatusCodes.Status400BadRequest, "A recorrência não está ativa no mês informado.");
+            }
+
+            Gasto? ocorrencia = await _gastoRepositorio.ObterOcorrenciaRecorrenteAsync(
+                gastoRecorrenteId,
+                mesOcorrencia,
+                fimMesOcorrencia);
+            if (ocorrencia is not null)
+            {
+                ocorrencia.Valor = valor;
+                await _gastoRepositorio.SaveChangesAsync();
+                return new(StatusCodes.Status200OK, _mapper.Map<VisualizarGastoDTO>(ocorrencia));
+            }
+
+            Gasto novaOcorrencia = new()
+            {
+                GrupoId = recorrencia.GrupoId,
+                Descricao = recorrencia.Descricao,
+                Valor = valor,
+                Pago = false,
+                GastoRecorrenteId = recorrencia.Id,
+                MesAno = mesOcorrencia,
+                ContaMovimentada = recorrencia.ContaMovimentada,
+            };
+
+            await _gastoRepositorio.InserirAsync(novaOcorrencia);
+            await _gastoRepositorio.SaveChangesAsync();
+
+            return new(StatusCodes.Status200OK, _mapper.Map<VisualizarGastoDTO>(novaOcorrencia));
+        }
+
         public async Task<ResponseDTO<List<VisualizarGastoRecorrenteDTO>>> ObterLista()
         {
             DateTime primeiroDiaMesAtual = new(DateTime.Today.Year, DateTime.Today.Month, 1);

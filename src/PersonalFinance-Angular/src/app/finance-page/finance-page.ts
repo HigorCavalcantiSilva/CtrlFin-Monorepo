@@ -68,6 +68,7 @@ export class FinancePage implements OnInit {
   protected readonly editingRow = signal<FinanceRow | null>(null);
   protected readonly selectedDetail = signal<FinanceRow | null>(null);
   protected readonly statusSaving = signal(false);
+  protected readonly occurrenceValueSaving = signal(false);
   protected readonly settingsConfigured = signal(false);
   protected readonly settingsReady = signal(false);
   protected readonly settingsConfiguration = signal<FinanceConfiguration | null>(null);
@@ -286,6 +287,55 @@ export class FinancePage implements OnInit {
         this.showSaveError(error);
       },
       complete: () => this.statusSaving.set(false),
+    });
+  }
+
+  protected saveRecurringValue(change: { entry: FinanceEntry; value: number }): void {
+    const projection = this.selectedProjection();
+    if (!projection || this.section().kind !== 'planning' || this.occurrenceValueSaving()) {
+      return;
+    }
+
+    const isIncome = isIncomeEntry(change.entry, this.section(), projection);
+    const isTemplate = isRecurringTemplate(change.entry, this.section(), projection);
+    const request = isTemplate
+      ? this.api.updateRecurringOccurrenceValue(
+          isIncome ? 'GanhoRecorrente' : 'GastoRecorrente',
+          change.entry.id,
+          projection.mes,
+          projection.ano,
+          change.value,
+        )
+      : this.api.saveEntry(
+          isIncome ? 'Ganho' : 'Gasto',
+          {
+            id: change.entry.id,
+            grupoId: change.entry.grupoId,
+            descricao: change.entry.descricao,
+            valor: change.value,
+            recebido: change.entry.recebido ?? false,
+            mesAno: change.entry.mesAno,
+            contaMovimentada: change.entry.contaMovimentada,
+          },
+          change.entry.id,
+        );
+
+    this.occurrenceValueSaving.set(true);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.closeDetails();
+        this.messages.add({
+          severity: 'success',
+          summary: 'Valor do mês atualizado',
+          detail: 'A recorrência original foi mantida.',
+        });
+        this.loadPlanningData(true);
+      },
+      error: (error: unknown) => {
+        this.occurrenceValueSaving.set(false);
+        this.showSaveError(error);
+      },
+      complete: () => this.occurrenceValueSaving.set(false),
     });
   }
 

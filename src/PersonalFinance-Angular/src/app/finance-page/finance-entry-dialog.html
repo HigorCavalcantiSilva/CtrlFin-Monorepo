@@ -21,17 +21,19 @@
         <input pInputText formControlName="descricao" placeholder="Ex.: Salário, aluguel..." />
         <app-field-error [control]="form.controls.descricao" field="a descrição" />
       </label>
-      <label class="field" [class.field-invalid]="form.controls.grupoId.touched && form.controls.grupoId.invalid">
-        <span>Grupo</span>
+      <div class="field" [class.field-invalid]="form.controls.grupoId.touched && form.controls.grupoId.invalid">
+        <label for="entry-group">Grupo</label>
         <p-select
+          inputId="entry-group"
           formControlName="grupoId"
           [options]="groups()"
           optionLabel="nome"
           optionValue="id"
           placeholder="Selecione um grupo"
+          appendTo="body"
         />
         <app-field-error [control]="form.controls.grupoId" field="um grupo" />
-      </label>
+      </div>
       <div class="form-grid">
         <label class="field" [class.field-invalid]="form.controls.valor.touched && form.controls.valor.invalid">
           <span>Valor</span>

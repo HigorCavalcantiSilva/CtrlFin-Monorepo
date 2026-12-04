@@ -11,6 +11,7 @@ namespace Aplicacao.Interfaces.Servicos
         Task<ResponseDTO<VisualizarGastoRecorrenteDTO>> Inserir(CriarGastoRecorrenteDTO gastoRecorrenteDTO);
         Task<ResponseDTO<VisualizarGastoRecorrenteDTO>> Atualizar(AtualizarGastoRecorrenteDTO gastoRecorrenteDTO);
         Task<ResponseDTO<VisualizarGastoDTO>> RegistrarOcorrencia(int gastoRecorrenteId, int mes, int ano, bool pago);
+        Task<ResponseDTO<VisualizarGastoDTO>> AtualizarValorOcorrencia(int gastoRecorrenteId, int mes, int ano, double valor);
         Task<ResponseDTO<string>> Deletar(int gastoRecorrenteId);
     }
 }

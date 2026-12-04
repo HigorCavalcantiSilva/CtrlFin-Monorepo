@@ -822,6 +822,23 @@ h2 {
   font-size: 10px;
 }
 
+.monthly-value-trigger { margin-top: 12px; }
+.monthly-value-editor {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 13px;
+  border: 1px solid #e8eee9;
+  border-radius: 10px;
+  background: #f8faf8;
+}
+.monthly-value-editor > div:first-child { display: grid; gap: 4px; }
+.monthly-value-editor > div:first-child strong { color: #3c5145; font-size: 11px; }
+.monthly-value-editor > div:first-child span { color: #849188; font-size: 10px; line-height: 1.5; }
+.monthly-value-editor .p-inputnumber { width: 100%; }
+.monthly-value-editor .field-error { color: #b84d42; font-size: 10px; }
+.monthly-value-editor .detail-dialog-actions { margin-top: 2px; }
+
 .detail-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 
 @media (max-width: 1100px) {

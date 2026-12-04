@@ -107,6 +107,8 @@
   [rows]="rows()"
   [projection]="selectedProjection()"
   [savingStatus]="statusSaving()"
+  [savingValue]="occurrenceValueSaving()"
   (close)="closeDetails()"
   (changeStatus)="changeDetailStatus($event)"
+  (editRecurringValue)="saveRecurringValue($event)"
 />

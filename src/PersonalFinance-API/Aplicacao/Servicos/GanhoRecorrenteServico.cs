@@ -118,6 +118,63 @@ namespace Aplicacao.Servicos
             return new(StatusCodes.Status200OK, _mapper.Map<VisualizarGanhoDTO>(ganho));
         }
 
+        public async Task<ResponseDTO<VisualizarGanhoDTO>> AtualizarValorOcorrencia(
+            int ganhoRecorrenteId,
+            int mes,
+            int ano,
+            double valor)
+        {
+            if (mes is < 1 or > 12 || ano is < 1 or > 9999)
+                return new(StatusCodes.Status400BadRequest, "Mês ou ano inválido.");
+            if (!double.IsFinite(valor) || valor <= 0)
+                return new(StatusCodes.Status400BadRequest, "O valor deve ser maior que zero.");
+
+            GanhoRecorrente? recorrencia = await _repositorio.ObterPorIdAsync(ganhoRecorrenteId);
+            if (recorrencia is null)
+                return new(StatusCodes.Status404NotFound, "Ganho recorrente não encontrado.");
+
+            DateTime mesOcorrencia = new(ano, mes, 1);
+            DateTime fimMesOcorrencia = ano == 9999 && mes == 12
+                ? DateTime.MaxValue
+                : mesOcorrencia.AddMonths(1).AddTicks(-1);
+            DateTime ultimoDiaMes = ano == 9999 && mes == 12
+                ? DateTime.MaxValue
+                : mesOcorrencia.AddMonths(1).AddDays(-1);
+            if (!recorrencia.Ativo ||
+                (recorrencia.InicioMesAno.HasValue && recorrencia.InicioMesAno.Value > ultimoDiaMes) ||
+                (recorrencia.FimMesAno.HasValue && recorrencia.FimMesAno.Value < mesOcorrencia))
+            {
+                return new(StatusCodes.Status400BadRequest, "A recorrência não está ativa no mês informado.");
+            }
+
+            Ganho? ocorrencia = await _ganhoRepositorio.ObterOcorrenciaRecorrenteAsync(
+                ganhoRecorrenteId,
+                mesOcorrencia,
+                fimMesOcorrencia);
+            if (ocorrencia is not null)
+            {
+                ocorrencia.Valor = valor;
+                await _ganhoRepositorio.SaveChangesAsync();
+                return new(StatusCodes.Status200OK, _mapper.Map<VisualizarGanhoDTO>(ocorrencia));
+            }
+
+            Ganho novaOcorrencia = new()
+            {
+                GrupoId = recorrencia.GrupoId,
+                Descricao = recorrencia.Descricao,
+                Valor = valor,
+                Recebido = false,
+                GanhoRecorrenteId = recorrencia.Id,
+                MesAno = mesOcorrencia,
+                ContaMovimentada = recorrencia.ContaMovimentada,
+            };
+
+            await _ganhoRepositorio.InserirAsync(novaOcorrencia);
+            await _ganhoRepositorio.SaveChangesAsync();
+
+            return new(StatusCodes.Status200OK, _mapper.Map<VisualizarGanhoDTO>(novaOcorrencia));
+        }
+
         public async Task<ResponseDTO<List<VisualizarGanhoRecorrenteDTO>>> ObterLista()
         {
             DateTime primeiroDiaMesAtual = new(DateTime.Today.Year, DateTime.Today.Month, 1);

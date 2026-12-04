@@ -49,6 +49,21 @@ namespace PersonalFinance_API.Controllers
             return StatusCode(response.Codigo, response);
         }
 
+        [HttpPut("AtualizarValorOcorrencia/{ganhoRecorrenteId}")]
+        public async Task<IActionResult> AtualizarValorOcorrencia(
+            [FromRoute] int ganhoRecorrenteId,
+            [FromQuery] int mes,
+            [FromQuery] int ano,
+            [FromQuery] double valor)
+        {
+            var response = await _ganhoRecorrenteServico.AtualizarValorOcorrencia(
+                ganhoRecorrenteId,
+                mes,
+                ano,
+                valor);
+            return StatusCode(response.Codigo, response);
+        }
+
         [HttpPost("Deletar/{ganhoRecorrenteId}")]
         public async Task<IActionResult> Deletar([FromRoute] int ganhoRecorrenteId)
         {
