@@ -77,11 +77,18 @@ export class FinanceEntryDialog {
 
   protected readonly accountOptions = financeAccounts;
 
+  private previousVisible = false;
+  private previousEditingRow: FinanceRow | null = null;
+
   constructor() {
     effect(() => {
-      if (this.visible()) {
-        this.resetForm(this.editingRow());
+      const visible = this.visible();
+      const row = this.editingRow();
+      if (visible && (!this.previousVisible || row !== this.previousEditingRow)) {
+        this.resetForm(row);
       }
+      this.previousVisible = visible;
+      this.previousEditingRow = row;
     });
   }
 
